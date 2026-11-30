@@ -25,8 +25,8 @@ function Icon({ name, className = 'w-5 h-5' }: { name: IconName; className?: str
 function Brand({ light = false }: { light?: boolean }) {
   return (
     <div className="relative flex min-w-0 items-center gap-3">
-      <div className="flex h-14 w-14 shrink-0 items-center justify-center rounded-full bg-white p-0.5">
-        <img src={ltoLogo} alt="LTO Official Seal" className="h-12 w-12 shrink-0 object-contain" />
+      <div className="h-16 w-16 shrink-0 overflow-hidden rounded-full bg-white p-0.5">
+        <img src={ltoLogo} alt="LTO Official Seal" className="h-full w-full shrink-0 object-contain" />
       </div>
       <div className="relative min-w-0"><p className={`text-2xl font-bold tracking-tight ${light ? 'text-white' : 'text-[#12366b]'}`}>LTMS</p><p className={`text-xs font-medium leading-5 ${light ? 'text-white' : 'text-slate-700'}`}>Land Transportation Office</p></div>
     </div>
