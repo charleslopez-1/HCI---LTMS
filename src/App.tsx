@@ -1,4 +1,5 @@
 import { useRef, useState } from 'react';
+import ltoLogo from './assets/lto-logo.png';
 
 type IconName = 'grid' | 'card' | 'book' | 'folder' | 'help' | 'arrow' | 'check' | 'clock' | 'shield' | 'chevron' | 'bell' | 'logout' | 'upload' | 'calendar' | 'menu';
 function Icon({ name, className = 'w-5 h-5' }: { name: IconName; className?: string }) {
@@ -26,7 +27,7 @@ function Brand({ light = false }: { light?: boolean }) {
   return (
     <div className="relative flex min-w-0 items-center gap-3">
       <div className="flex h-14 w-14 shrink-0 items-center justify-center rounded-full bg-white p-0.5">
-        {failed ? <img src="/lto-logo.svg" alt="LTO Official Seal" className="h-12 w-12 shrink-0 object-contain" /> : <img src="/assets/lto-logo.png" alt="Land Transportation Office official seal" width="52" height="52" onError={() => setFailed(true)} className="h-13 w-13 object-contain"/>}
+        {failed ? <img src="/lto-logo.svg" alt="LTO Official Seal" className="h-12 w-12 shrink-0 object-contain" /> : <img src={ltoLogo} alt="Land Transportation Office official seal" width="52" height="52" onError={() => setFailed(true)} className="h-13 w-13 object-contain"/>}
       </div>
       <div className="relative min-w-0"><p className={`text-2xl font-bold tracking-tight ${light ? 'text-white' : 'text-[#12366b]'}`}>LTMS</p><p className={`text-xs font-medium leading-5 ${light ? 'text-white' : 'text-slate-700'}`}>Land Transportation Office</p></div>
     </div>
