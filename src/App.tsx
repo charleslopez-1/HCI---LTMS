@@ -26,7 +26,7 @@ function Brand({ light = false }: { light?: boolean }) {
   return (
     <div className="relative flex min-w-0 items-center gap-3">
       <div className="flex h-14 w-14 shrink-0 items-center justify-center rounded-full bg-white p-0.5">
-        {failed ? <svg role="img" aria-label="LTO logo unavailable" className="h-12 w-12 shrink-0 text-blue-900" viewBox="0 0 48 48"><circle cx="24" cy="24" r="21" fill="white" stroke="currentColor" strokeWidth="2"/><text x="24" y="29" textAnchor="middle" fontSize="14" fontWeight="700" fill="currentColor">LTO</text></svg> : <img src="/assets/lto-logo.png" alt="Land Transportation Office official seal" width="52" height="52" onError={() => setFailed(true)} className="h-13 w-13 object-contain"/>}
+        {failed ? <img src="/lto-logo.svg" alt="LTO Official Seal" className="h-12 w-12 shrink-0 object-contain" /> : <img src="/assets/lto-logo.png" alt="Land Transportation Office official seal" width="52" height="52" onError={() => setFailed(true)} className="h-13 w-13 object-contain"/>}
       </div>
       <div className="relative min-w-0"><p className={`text-2xl font-bold tracking-tight ${light ? 'text-white' : 'text-[#12366b]'}`}>LTMS</p><p className={`text-xs font-medium leading-5 ${light ? 'text-white' : 'text-slate-700'}`}>Land Transportation Office</p></div>
     </div>
