@@ -1,5 +1,5 @@
 import { useRef, useState } from 'react';
-import ltoLogo from './assets/lto-logo.png';
+import ltoLogo from './assets/lto-logo.svg';
 
 type IconName = 'grid' | 'card' | 'book' | 'folder' | 'help' | 'arrow' | 'check' | 'clock' | 'shield' | 'chevron' | 'bell' | 'logout' | 'upload' | 'calendar' | 'menu';
 function Icon({ name, className = 'w-5 h-5' }: { name: IconName; className?: string }) {
