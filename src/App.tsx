@@ -70,18 +70,49 @@ function Login({ onLogin }: { onLogin: () => void }) {
   );
 }
 
-const questions = [
-  { q: 'What should you do when a traffic light turns red?', options: ['Proceed if the road looks clear', 'Stop before the stop line', 'Speed up to cross'], answer: 1, why: 'A red light requires you to stop before the stop line and wait for a permitted movement.' },
-  { q: 'When should you wear your seat belt?', options: ['Only on expressways', 'Only during long trips', 'On every trip'], answer: 2, why: 'Use your seat belt on every trip, even for short distances.' },
-  { q: 'What is the safest response to a pedestrian using a marked crossing?', options: ['Slow down and give way', 'Sound your horn and continue', 'Overtake the car that stopped'], answer: 0, why: 'Slow down, stop as needed, and give pedestrians safe passage.' },
-  { q: 'What should you do before changing lanes?', options: ['Move first, then signal', 'Check mirrors and blind spots, signal, and move when safe', 'Rely only on your rear-view mirror'], answer: 1, why: 'Mirrors alone do not show blind spots. Check, signal, and ensure there is a safe gap.' },
-  { q: 'How should you adjust your driving on a wet road?', options: ['Brake sharply at every turn', 'Drive closer to other vehicles', 'Reduce speed and increase following distance'], answer: 2, why: 'Wet roads reduce traction and increase stopping distance.' },
-  { q: 'An ambulance approaches with its siren and emergency lights on. What should you do?', options: ['Safely give way and keep its path clear', 'Race ahead of it', 'Follow closely behind it'], answer: 0, why: 'Give emergency vehicles safe passage without creating another hazard.' },
-  { q: 'What is the safest way to use your phone while driving?', options: ['Hold it below the steering wheel', 'Pull over and park safely before using it', 'Read messages at intersections'], answer: 1, why: 'Avoid distraction. Stop in a safe, permitted parking location before using your phone.' },
-  { q: 'What does a solid double yellow center line generally indicate?', options: ['Overtaking is encouraged', 'Parking is permitted', 'Do not cross it to overtake'], answer: 2, why: 'Solid double yellow center lines separate opposing traffic and prohibit crossing to overtake.' },
-  { q: 'If you feel drowsy while driving, what should you do?', options: ['Stop in a safe place and rest', 'Open a window and keep going', 'Turn the music up'], answer: 0, why: 'Rest is the safe response to drowsiness; music and open windows do not prevent microsleep.' },
-  { q: 'What should you do before driving after drinking alcohol?', options: ['Drink coffee first', 'Arrange a sober driver or other transport', 'Drive slowly to compensate'], answer: 1, why: 'Do not drink and drive. Use a sober driver or alternative transport.' },
+function shuffle(questions: Question[]): Question[] {
+  const copy = [...questions];
+  for (let i = copy.length - 1; i > 0; i--){
+    const j = Math.floor(Math.random()*(i+1));
+    [copy[i], copy[j]] = [copy[j], copy[i]];
+  }
+  return copy;
+}
+
+type Question = {
+  q: string;
+  options: string[];
+  answer: number;
+};
+
+const questions: Question[] = [
+  { q: "Your license has just expired. Are you still allowed to drive to the nearest LTO to renew your driver's license?", options: ["Yes, so long as you abide with traffic rules", "No", "Yes, so long as you head straight to the nearest licensing office and make no other stops along the way"], answer: 1},
+  { q: "Under the Children's Safety on Motorcycles Act, a child below 18 years old can't ride in a two-wheeled motorcycle on public roads unless:", options: ["The child can comfortable reach their feet on the foot peg of the motorcycle, their arms can reach around and grasp the waist of the motorcycle driver, and is wearing the standard protective helmet", "There is a high density of fast moving vehicles or where a speed limit of more than 60 kph is imposed.", "The driver can grasp the waist of the child sitting in front of the driver and when the child is wearing the standard protective helmet."], answer: 0},
+  { q: "When can a driver be allowed to use his mobile phone while driving?", options: ["Calling a brother to close all doors before sleeping", "Calling authorities about a malfunctioning traffic light", "Calling authorities to report a crime or road crash"], answer: 2},
+  { q: "Who are responsible if a motorcycle was used in the commission of a crime?", options: ["Owner, driver and backrider", "Driver only", "Backrider and driver"], answer: 0},
+  { q: "Registration of motor vehicle may be suspended if:", options: ["Motor vehicle is found to be in conformity with regulations", "Motor vehicle is found to be unsightly", "Motor vehicle is not registered to the driver at the time of apprehension"], answer: 1},
+  { q: "Where do the collected payments for Motor Vehicle User's Charge go?", options: ["The collected payments shall be used to upgrade or maintain the roads", "The collected payments shall be used for salaries of law enforcers", "The collected payments shall be used for the construction of dikes and dams"], answer: 0},
+  { q: "What is the meaning of a flashing yellow traffic light?", options: ["Continue at 40kph", "Stop before the stop line", "Slow down and proceed with caution"], answer: 2},
+  { q: "Can you park at a sidewalk?", options: ["No, unless the establishment owner allows parking on the sidewalk", "No, unless authorized by a traffic enforcer", "No"], answer: 2},
+  { q: "Warning signs are generally triangular in shape, what should you do upon seeing these?", options: ["Drive on the left of a two-way road", "Drive faster than usual to avoid road crash", "Be cautious and reduce speed as much as possible"], answer: 2},
+  { q: "When can a child be exempted to be sitted in a child restraint system?", options: ["If the child has a medical, mental, or psychological condition", "If the child does not want to be in a child restraint system", "If the family is going to a mall"], answer: 0},
+  { q: "Who is exempted from Republic Act No. 10666 or Children's Safety on Motorcycle Act?", options: ["Child going to school", "Child who needs to be transported for immediate medical attention", "All of the above"], answer: 1},
+  { q: "Is it allowed to drive a motorcycle in a public road pending release of the Certificate of Registration?", options: ["No", "Yes", "Yes, if travel authority is given by the dealer"], answer: 0},
+  { q: "What is the initial Driver's License Classification for applicants of new license?", options: ["professional driver's license (PDL)", "Non professional driver's license (NPDL)", "either NPDL or PDL"], answer: 1},
+  { q: "A fabricated storage compartment fitted behind the seat of a motorcycle that is considered as a motorcycle accessory:", options: ["Top Box", "Customized Top-Box", "Saddle Bags/Box"], answer: 1},
+  { q: "What is the allowed age to apply for a Non Professional driver's license?", options: ["16 years old", "17 years old", "20 years old"], answer: 1},
+  { q: "What is the maximum height that a driver can install his mobile phone from the base of the dashboard?", options: ["2 inches", "4 inches", "6 inches"], answer: 1},
+  { q: "Who has the authority to confiscate a driver's license during a normal traffic violation?", options: ["LTO Law Enforcement Officers or LTO Deputized Agents", "Anybody, for as long as the violation is within the provisions of R.A. No. 4136", "Anybody, for as long as the traffic enforcer is a permanent employee of the government"], answer: 0},
+  { q: "Where can you contest an alleged traffic violation?", options: ["at the traffic adjudication office concerned", "on the street, before the traffic enforcer leaves", "at any adjudication office"], answer: 0},
+  { q: "How many hours may a Temporary Operator's Permit (TOP) be used as a temporary driver's license?", options: ["72 hours", "48 hours", "24 hours"], answer: 0},
+  { q: "Can a driver be given a 10-year validity license if he/she has traffic violation/s?", options: ["No", "Yes", "Yes - if all penalties are paid 15 days prior to renewal"], answer: 0},
+  { q: "What violation that may be applied if a driver passed the three field sobriety test?", options: ["disregarding traffic sign", "driving under the influence", "the initial traffic violation"], answer: 2},
+  { q: "Are you allowed to park at a bus or jeepney stop?", options: ["Yes, if permitted by the owner of establishment", "Yes", "No"], answer: 2},
+  {q: "What shall be the validity of a license that a driver may have if he/she has traffic violation at the time of renewal?", options: ["10 years validity", "5 years validity", "3 years validity"], answer: 1},
+  { q: "Motorcycle top box specifically designed for motorcycles and approved by DTI may not be subjected for inspection, registration or apprehension provided that:", options: ["It is securely attached to the motorcycle", "It has a maximum capacity of two (2) full-faced helmets", "All of the Above"], answer: 2},
+  { q: "Which of the following is a quality of a defensive driver?", options: ["drivers who knows how to properly use clutch and brake pedals while driving", "drivers that are using the basic knowledge of vehicle maintenance", "driver who continues to drive even with flat tires to avoid an impounding ticket"], answer: 1}
 ];
+
 function downloadCertificate(learner: string, score: number, total: number, issued: string) {
   const safe = (s: string) => s.replace(/[^\x20-\x7E]/g, "'").replace(/([\\()])/g, '\\$1');
   const line = (s: string, size: number, y: number) => `BT /F1 ${size} Tf 65 ${y} Td (${safe(s)}) Tj ET`;
@@ -118,16 +149,17 @@ function downloadCertificate(learner: string, score: number, total: number, issu
 }
 function CdeExam({ learner }: { learner: string }) {
   const [started, setStarted] = useState(false);
+  const [quizQuestions, setQuizQuestions] = useState(() => shuffle([...questions]));
   const [answers, setAnswers] = useState<Record<number, number>>({});
   const [submitted, setSubmitted] = useState(false);
   const [error, setError] = useState('');
   const [completedAt, setCompletedAt] = useState('');
   const resultRef = useRef<HTMLHeadingElement>(null);
   const answered = Object.keys(answers).length;
-  const score = questions.filter((q, i) => answers[i] === q.answer).length;
+  const score = quizQuestions.filter((q, i) => answers[i] === q.answer).length;
   const passingScore = Math.ceil(questions.length * .8);
   const passed = score >= passingScore;
-  function reset() { setAnswers({}); setSubmitted(false); setStarted(true); setError(''); }
+  function reset() { setQuizQuestions(shuffle([...questions])); setAnswers({}); setSubmitted(false); setStarted(true); setError(''); }
   return (
     <section className="rounded-2xl border border-slate-200 bg-white p-5">
       <div className="flex flex-wrap items-start justify-between gap-4"><div><span className="mb-4 flex h-12 w-12 items-center justify-center rounded-xl bg-blue-50 text-blue-700"><Icon name="book" className="h-6 w-6"/></span><h2 className="text-2xl font-bold">{text.title('CDE renewal practice exam')}</h2><p className="mt-3 max-w-2xl text-sm leading-7 text-slate-600">Review road safety and responsible driving before your Comprehensive Driver’s Education validation exam.</p></div><span className="rounded-full bg-blue-50 px-4 py-2 text-sm font-semibold text-blue-800">{questions.length} Questions</span></div>
@@ -136,7 +168,7 @@ function CdeExam({ learner }: { learner: string }) {
         {submitted ? <div role="status" className={`mb-7 rounded-xl border p-6 ${passed ? 'border-emerald-200 bg-emerald-50 text-emerald-900' : 'border-amber-200 bg-amber-50 text-amber-900'}`}><h3 ref={resultRef} tabIndex={-1} className="text-2xl font-bold outline-none">{passed ? 'Passed — well done!' : 'Not passed — keep practicing'}</h3><p className="mt-3 text-lg font-semibold">{score}/{questions.length} correct · {Math.round(score / questions.length * 100)}%</p><p className="mt-2 text-sm leading-6">Passing score: {passingScore}/{questions.length} (80%). Review the explanations below, then try again.</p><button className={`${button} mt-5 border border-current`} onClick={reset}>Retake practice exam</button></div> : <div className="sticky top-0 z-10 mb-6 border-b border-slate-200 bg-white py-4"><div className="mb-3 flex justify-between text-sm font-semibold"><span>Your progress</span><span>{answered}/{questions.length} answered</span></div><progress aria-label="Questions answered" value={answered} max={questions.length} className="h-2 w-full accent-blue-700"/></div>}
         {submitted && passed && <div className="mb-6 rounded-xl border border-blue-200 bg-blue-50 p-5"><h3 className="text-base font-semibold">Your Practice Certificate</h3><p className="mt-2 text-sm leading-6 text-slate-600">Issued to {learner}. Your score and completion date are included in the PDF.</p><button type="button" onClick={() => downloadCertificate(learner, score, questions.length, completedAt)} className={`${button} mt-4 w-full bg-blue-700 px-3 text-white`}>Download Certificate (PDF)</button></div>}
         <form onSubmit={e => { e.preventDefault(); if (answered !== questions.length) { setError('Answer every question before submitting.'); return; } setCompletedAt(new Date().toLocaleString('en-PH')); setSubmitted(true); setError(''); setTimeout(() => resultRef.current?.focus(), 0); }}>
-          <div className="space-y-6">{questions.map((q, i) => <fieldset key={q.q} className="rounded-xl border border-slate-200 p-5"><legend className="px-2 text-sm font-semibold leading-7">{i + 1}. {q.q}</legend><div className="space-y-2">{q.options.map((option, j) => <label key={option} className={`flex min-h-12 cursor-pointer items-center gap-3 rounded-lg border px-4 py-3 text-sm leading-6 ${answers[i] === j ? 'border-blue-600 bg-blue-50 text-blue-900' : 'border-slate-200'}`}><input type="radio" name={`question-${i}`} checked={answers[i] === j} disabled={submitted} onChange={() => { setAnswers({ ...answers, [i]: j }); setError(''); }} className="h-4 w-4 shrink-0 accent-blue-700"/>{option}</label>)}</div>{submitted && <p className={`mt-4 text-sm leading-7 ${answers[i] === q.answer ? 'text-emerald-800' : 'text-red-800'}`}><strong>{answers[i] === q.answer ? 'Correct.' : `Incorrect. Correct answer: ${q.options[q.answer]}.`}</strong> {q.why}</p>}</fieldset>)}</div>
+          <div className="space-y-6">{quizQuestions.map((q, i) => <fieldset key={q.q} className="rounded-xl border border-slate-200 p-5"><legend className="px-2 text-sm font-semibold leading-7">{i + 1}. {q.q}</legend><div className="space-y-2">{q.options.map((option, j) => <label key={option} className={`flex min-h-12 cursor-pointer items-center gap-3 rounded-lg border px-4 py-3 text-sm leading-6 ${answers[i] === j ? 'border-blue-600 bg-blue-50 text-blue-900' : 'border-slate-200'}`}><input type="radio" name={`question-${i}`} checked={answers[i] === j} disabled={submitted} onChange={() => { setAnswers({ ...answers, [i]: j }); setError(''); }} className="h-4 w-4 shrink-0 accent-blue-700"/>{option}</label>)}</div>{submitted && <p className={`mt-4 text-sm leading-7 ${answers[i] === q.answer ? 'text-emerald-800' : 'text-red-800'}`}><strong>{answers[i] === q.answer ? 'Correct.' : `Incorrect. Correct answer: ${q.options[q.answer]}.`}</strong></p>}</fieldset>)}</div>
           {error && <p role="alert" className="mt-5 text-sm text-red-700">{error}</p>}
           {!submitted && <button type="submit" className={`${button} mt-7 bg-blue-700 text-white`}>Submit answers <Icon name="arrow"/></button>}
         </form>
