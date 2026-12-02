@@ -64,11 +64,6 @@ function Welcome({ onLogin, onRegister }: { onLogin: () => void; onRegister: () 
           <button onClick={onRegister} className={`${button} w-full bg-blue-700 text-white hover:bg-blue-800`}>Register Now <Icon name="arrow"/></button>
           <button onClick={onLogin} className={`${button} w-full border border-slate-300 bg-white text-blue-800 hover:bg-blue-50`}>Login</button>
         </div>
-        <div className="mt-8 grid grid-cols-3 gap-2 border-t border-slate-200 pt-6 text-center">
-          {[['card', 'Licensing'], ['calendar', 'Appointments'], ['book', 'CDE learning']].map(([icon, label]) => (
-            <div key={label} className="flex flex-col items-center gap-2 text-xs font-medium text-slate-600"><span className="flex h-10 w-10 items-center justify-center rounded-xl bg-blue-50 text-blue-700"><Icon name={icon as IconName}/></span>{label}</div>
-          ))}
-        </div>
       </section>
       <footer className="px-6 pb-6 text-center text-xs text-slate-500">© {new Date().getFullYear()} LTMS Portal · Designed for a better journey.</footer>
     </main>
@@ -248,6 +243,15 @@ const applicationTypes = [
   { title: 'Driver’s license', description: 'Apply for a new non-professional or professional license.', requirements: ['Valid student permit / existing license, as applicable', 'Practical Driving Course (PDC) certificate, as applicable', 'Medical certificate'], note: 'New non-professional applicants generally need a student permit held for at least one month. Professional applications have additional eligibility and experience requirements.' },
   { title: 'Conductor’s license', description: 'Prepare to work as a public transport conductor.', requirements: ['Proof of identity / birth certificate', 'Medical certificate', 'Required clearance documents, as applicable'], note: 'Applicants generally must be at least 18, medically fit, and pass the required conductor’s examination. Verify the current clearance requirements with your LTO branch.' },
 ].map(item => ({ ...item, title: text.title(item.title), requirements: item.requirements.map(text.title) }));
+function isUnder18(birthDate: string): boolean {
+  const [year, month, day] = birthDate.split('-').map(Number);
+  const today = new Date();
+  const birth = new Date(year, month - 1, day);
+  if (!birthDate || Number.isNaN(birth.getTime()) || birth > today) return false;
+  let age = today.getFullYear() - year;
+  if (today.getMonth() < month - 1 || (today.getMonth() === month - 1 && today.getDate() < day)) age--;
+  return age < 18;
+}
 function NewApplication() {
   const [selected, setSelected] = useState<number | null>(null);
   const [stage, setStage] = useState(0);
@@ -261,10 +265,14 @@ function NewApplication() {
   const [reference, setReference] = useState('');
   const titleRef = useRef<HTMLHeadingElement>(null);
   const type = selected === null ? null : applicationTypes[selected];
+  const requiredDocuments = type ? [
+    ...type.requirements,
+    ...(selected === 0 && isUnder18(birth) ? ['Parent/Guardian Consent Form', 'Parent/Guardian Valid ID'] : []),
+  ] : [];
   const move = (s: number) => { setStage(s); setError(''); setTimeout(() => titleRef.current?.focus(), 0); };
   function nextStage() {
     if (!name.trim() || !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email) || !birth || birth > new Date().toLocaleDateString('en-CA')) return setError('Enter your full name, a valid email, and a valid date of birth.');
-    if (!type || !type.requirements.every(r => documents[r])) return setError('Select each supporting document to continue.');
+    if (!requiredDocuments.every(r => documents[r])) return setError('Select each supporting document to continue.');
     move(1);
   }
   function submit() {
@@ -287,14 +295,23 @@ function NewApplication() {
             <div className="grid gap-5">
               <label className="text-sm font-medium">Full Legal Name<input required value={name} onChange={e => setName(e.target.value)} className={field} autoComplete="name"/></label>
               <label className="text-sm font-medium">Email Address<input required type="email" value={email} onChange={e => setEmail(e.target.value)} className={field} autoComplete="email"/></label>
-              <label className="text-sm font-medium">Date of Birth<input required type="date" max={new Date().toLocaleDateString('en-CA')} value={birth} onChange={e => setBirth(e.target.value)} className={field}/></label>
+              <label className="text-sm font-medium">Date of Birth<input required type="date" max={new Date().toLocaleDateString('en-CA')} value={birth} onChange={e => {
+                const nextBirth = e.target.value;
+                setBirth(nextBirth);
+                if (selected === 0 && !isUnder18(nextBirth)) setDocuments(prev => {
+                  const next = { ...prev };
+                  delete next['Parent/Guardian Consent Form'];
+                  delete next['Parent/Guardian Valid ID'];
+                  return next;
+                });
+              }} className={field}/></label>
               {selected === 1 && <label className="text-sm font-medium">License Category<select value={category} onChange={e => setCategory(e.target.value)} className={field}><option>Non-professional</option><option>Professional</option></select></label>}
             </div>
             <h3 className="mb-4 mt-8 text-base font-semibold">Supporting Documents</h3><p className="mb-5 text-sm text-slate-600">PDF, JPG, or PNG, up to 5 MB per file.</p>
-            <div className="space-y-4">{type.requirements.map(r => <label key={r} className="block rounded-lg border border-dashed border-slate-300 p-4 text-sm font-medium">{r}<input type="file" accept=".pdf,.jpg,.jpeg,.png" className="mt-3 block min-h-11 w-full max-w-full text-sm file:mr-3 file:min-h-11 file:rounded file:border-0 file:bg-blue-50 file:px-3 file:text-blue-800" onChange={e => { const f = e.target.files?.[0]; if (!f) return; if (f.size > 5 * 1024 * 1024 || !/\.(pdf|jpe?g|png)$/i.test(f.name)) { setError('Choose a PDF, JPG, or PNG no larger than 5 MB.'); e.target.value = ''; setDocuments(prev => { const next = { ...prev }; delete next[r]; return next; }); return; } setDocuments({ ...documents, [r]: f.name }); setError(''); }}/></label>)}</div>
+            <div className="space-y-4">{requiredDocuments.map(r => <label key={r} className="block rounded-lg border border-dashed border-slate-300 p-4 text-sm font-medium">{r}<input type="file" accept=".pdf,.jpg,.jpeg,.png" className="mt-3 block min-h-11 w-full max-w-full text-sm file:mr-3 file:min-h-11 file:rounded file:border-0 file:bg-blue-50 file:px-3 file:text-blue-800" onChange={e => { const f = e.target.files?.[0]; if (!f) return; if (f.size > 5 * 1024 * 1024 || !/\.(pdf|jpe?g|png)$/i.test(f.name)) { setError('Choose a PDF, JPG, or PNG no larger than 5 MB.'); e.target.value = ''; setDocuments(prev => { const next = { ...prev }; delete next[r]; return next; }); return; } setDocuments({ ...documents, [r]: f.name }); setError(''); }}/></label>)}</div>
             <button className={`${button} mt-7 bg-blue-700 text-white`} onClick={nextStage}>Review application <Icon name="arrow"/></button>
           </> : stage === 1 ? <>
-            <dl className="space-y-4">{[['Application', type.title], ...(selected === 1 ? [['Category', category]] : []), ['Applicant', name], ['Email', email], ['Date of birth', birth], ...Object.entries(documents)].map(([key, value]) => <div key={key} className="flex flex-wrap justify-between gap-3 border-b border-slate-100 pb-4 text-sm"><dt className="text-slate-600">{key}</dt><dd className="break-all font-medium">{value}</dd></div>)}</dl>
+            <dl className="space-y-4">{[['Application', type.title], ...(selected === 1 ? [['Category', category]] : []), ['Applicant', name], ['Email', email], ['Date of birth', birth], ...requiredDocuments.map(document => [document, documents[document]])].map(([key, value]) => <div key={key} className="flex flex-wrap justify-between gap-3 border-b border-slate-100 pb-4 text-sm"><dt className="text-slate-600">{key}</dt><dd className="break-all font-medium">{value}</dd></div>)}</dl>
             <label className="my-6 flex min-h-11 items-start gap-3 text-sm leading-7"><input type="checkbox" checked={consent} onChange={e => setConsent(e.target.checked)} className="mt-1.5 h-4 w-4 shrink-0 accent-blue-700"/>I have reviewed my application and confirm that the details are correct.</label>
             <div className="flex flex-wrap gap-3"><button className={`${button} border border-slate-300`} onClick={() => move(0)}>Edit Details</button><button className={`${button} bg-blue-700 text-white`} onClick={submit}>Save Application <Icon name="check"/></button></div>
           </> : <div className="rounded-xl bg-emerald-50 p-7 text-emerald-900"><Icon name="check" className="mb-4 h-9 w-9"/><h3 className="text-xl font-semibold">Application Saved</h3><p className="mt-3 text-sm leading-7">Reference: <strong>{reference}</strong><br/>{type.title} · {name}<br/>Your application details have been saved on this browser.</p></div>}
@@ -527,8 +544,8 @@ function Portal() {
           </>}
           <footer className="mt-9 flex flex-wrap items-center justify-between gap-3 border-t border-slate-200 pt-5 text-xs leading-5 text-slate-600"><p>© {new Date().getFullYear()} LTMS Portal</p><p>Designed for a better journey.</p></footer>
         </main>
-        <nav aria-label="Mobile Navigation" className="fixed bottom-0 left-1/2 z-20 grid w-full max-w-[480px] -translate-x-1/2 grid-cols-4 border-t border-slate-200 bg-white px-2 pb-[max(12px,env(safe-area-inset-bottom))] pt-2 shadow-lg">
-          {([{ label: 'Renew', view: 'License renewal', icon: 'card' }, { label: 'Apply', view: 'New application', icon: 'folder' }, { label: 'CDE', view: 'CDE learning', icon: 'book' }, { label: 'Schedule', view: 'Appointments', icon: 'calendar' }] as const).map(item => <button key={item.view} onClick={() => { setView(item.view); setMobileNav(false); window.scrollTo({ top: 0, behavior: 'instant' }); }} aria-label={item.view} aria-current={view === item.view ? 'page' : undefined} className={`flex min-h-14 flex-col items-center justify-center gap-1.5 rounded-xl border-t-2 text-xs font-semibold focus-visible:ring-2 focus-visible:ring-blue-700 ${view === item.view ? 'border-blue-800 bg-blue-50 text-blue-900' : 'border-transparent text-slate-700'}`}><Icon name={item.icon}/>{item.label}</button>)}
+        <nav aria-label="Mobile Navigation" className="fixed bottom-0 left-1/2 z-20 grid w-full max-w-[480px] -translate-x-1/2 grid-cols-5 border-t border-slate-200 bg-white px-2 pb-[max(12px,env(safe-area-inset-bottom))] pt-2 shadow-lg">
+          {([{ label: 'Overview', view: 'Overview', icon: 'grid' }, { label: 'Renew', view: 'License renewal', icon: 'card' }, { label: 'Apply', view: 'New application', icon: 'folder' }, { label: 'CDE', view: 'CDE learning', icon: 'book' }, { label: 'Schedule', view: 'Appointments', icon: 'calendar' }] as const).map(item => <button key={item.view} onClick={() => { setView(item.view); setMobileNav(false); window.scrollTo({ top: 0, behavior: 'instant' }); }} aria-label={item.view} aria-current={view === item.view ? 'page' : undefined} className={`flex min-h-14 flex-col items-center justify-center gap-1.5 rounded-xl border-t-2 text-xs font-semibold focus-visible:ring-2 focus-visible:ring-blue-700 ${view === item.view ? 'border-blue-800 bg-blue-50 text-blue-900' : 'border-transparent text-slate-700'}`}><Icon name={item.icon}/>{item.label}</button>)}
         </nav>
       </div>
     </div>
