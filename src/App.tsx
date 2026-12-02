@@ -47,6 +47,14 @@ const initialDetails = {
   province: 'Metro Manila', municipality: 'Quezon City', barangay: 'Batasan Hills', zipCode: '1126',
   transmission: 'Automatic',
 };
+const renewalDetailFields = [
+  { key: 'first', label: 'First name', type: 'text' },
+  { key: 'last', label: 'Last name', type: 'text' },
+  { key: 'email', label: 'Email address', type: 'email' },
+  { key: 'phone', label: 'Mobile number', type: 'tel' },
+  { key: 'license', label: 'License number', type: 'text' },
+  { key: 'address', label: 'Residential address', type: 'text' },
+] as const;
 type UserType = 'student' | 'nonPro';
 type Profile = typeof initialDetails;
 type DemoAccount = { email: string; password: string; first: string; last: string; phone: string };
@@ -54,6 +62,24 @@ const licenseValidity = 'December 2, 2026';
 const button = 'inline-flex min-h-13 items-center justify-center gap-3 rounded-xl px-6 text-sm font-semibold transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-blue-700 focus-visible:ring-offset-2';
 
 const field = 'mt-2 min-h-13 min-w-0 w-full rounded-xl border border-slate-400 bg-white px-4 text-base font-normal text-slate-900 placeholder:text-slate-600 outline-none focus:border-blue-700 focus:ring-2 focus:ring-blue-700';
+type FeeItem = { label: string; amount: number };
+function PaymentBreakdown({ items }: { items: FeeItem[] }) {
+  const total = items.reduce((sum, item) => sum + item.amount, 0);
+  return (
+    <section className="rounded-xl border border-blue-200 bg-blue-50 p-5">
+      <h3 className="font-semibold text-blue-950">Payment Breakdown</h3>
+      <dl className="mt-3 space-y-3 text-sm">
+        {items.map(item => <div key={item.label} className="flex justify-between gap-4"><dt className="text-slate-700">{item.label}</dt><dd className="font-semibold text-slate-900">₱{item.amount.toLocaleString('en-PH')}</dd></div>)}
+      </dl>
+      <div className="mt-4 flex justify-between border-t border-blue-200 pt-4 font-bold text-blue-950"><span>Total Due</span><span>₱{total.toLocaleString('en-PH')}</span></div>
+      <p className="mt-3 text-xs leading-5 text-slate-600">Payment is due through the applicable LTO payment channel. No payment is collected in this demo.</p>
+    </section>
+  );
+}
+const studentPermitFees: FeeItem[] = [{ label: 'Application Fee', amount: 100 }, { label: 'Student Permit Fee', amount: 150 }];
+const driverLicenseFees: FeeItem[] = [{ label: 'Driver’s License Fee', amount: 585 }];
+const renewalFees: FeeItem[] = [{ label: 'Driver’s License Renewal Fee', amount: 585 }];
+const revisionFees: FeeItem[] = [{ label: 'Revision Fee', amount: 100 }, { label: 'Card Fee', amount: 225 }];
 function Welcome({ onLogin, onRegister }: { onLogin: () => void; onRegister: () => void }) {
   return (
     <main className="flex min-h-screen flex-col overflow-x-hidden bg-[#f5f7fb] font-sans text-[#172741]">
@@ -260,14 +286,19 @@ const addressOptions: Record<string, Record<string, Record<string, string>>> = {
   Cavite: { Bacoor: { 'Molino III': '4102', Poblacion: '4102' }, Dasmariñas: { Salitran: '4114' } },
   Rizal: { Antipolo: { 'Dela Paz': '1870', 'San Roque': '1870' }, Cainta: { 'San Isidro': '1900' } },
 };
-function isUnder18(birthDate: string): boolean {
+function ageOnDate(birthDate: string): number | null {
+  if (!/^\d{4}-\d{2}-\d{2}$/.test(birthDate)) return null;
   const [year, month, day] = birthDate.split('-').map(Number);
   const today = new Date();
   const birth = new Date(year, month - 1, day);
-  if (!birthDate || Number.isNaN(birth.getTime()) || birth > today) return false;
+  if (Number.isNaN(birth.getTime()) || birth.getFullYear() !== year || birth.getMonth() !== month - 1 || birth.getDate() !== day || birth > today) return null;
   let age = today.getFullYear() - year;
   if (today.getMonth() < month - 1 || (today.getMonth() === month - 1 && today.getDate() < day)) age--;
-  return age < 18;
+  return age;
+}
+function isUnder18(birthDate: string): boolean {
+  const age = ageOnDate(birthDate);
+  return age !== null && age < 18;
 }
 function NewApplication({ userType }: { userType: UserType }) {
   const [selected, setSelected] = useState<number | null>(null);
@@ -275,6 +306,7 @@ function NewApplication({ userType }: { userType: UserType }) {
   const [name, setName] = useState('');
   const [email, setEmail] = useState('');
   const [birth, setBirth] = useState('');
+  const [permitIssueDate, setPermitIssueDate] = useState('');
   const [category, setCategory] = useState('Non-professional');
   const [documents, setDocuments] = useState<Record<string, string>>({});
   const [consent, setConsent] = useState(false);
@@ -282,7 +314,7 @@ function NewApplication({ userType }: { userType: UserType }) {
   const [reference, setReference] = useState('');
   const titleRef = useRef<HTMLHeadingElement>(null);
   const type = selected === null ? null : applicationTypes[selected];
-  const availableApplications = userType === 'student' ? applicationTypes.slice(0, 1) : applicationTypes;
+  const availableApplications = userType === 'student' ? applicationTypes.slice(0, 2) : applicationTypes;
   const requiredDocuments = type ? [
     ...type.requirements,
     ...(selected === 0 && isUnder18(birth) ? ['Parent/Guardian Consent Form', 'Parent/Guardian Valid ID'] : []),
@@ -290,15 +322,25 @@ function NewApplication({ userType }: { userType: UserType }) {
   const move = (s: number) => { setStage(s); setError(''); setTimeout(() => titleRef.current?.focus(), 0); };
   function nextStage() {
     if (!name.trim() || !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email) || !birth || birth > new Date().toLocaleDateString('en-CA')) return setError('Enter your full name, a valid email, and a valid date of birth.');
+    if (selected === 1) {
+      const age = ageOnDate(birth);
+      const minimumAge = category === 'Professional' ? 18 : 17;
+      if (age === null || age < minimumAge) return setError(`Applicants for a ${category.toLowerCase()} license must be at least ${minimumAge}.`);
+      if (!permitIssueDate) return setError('Enter the issue date on your student permit.');
+      const eligibleDate = new Date(`${permitIssueDate}T00:00:00`);
+      eligibleDate.setMonth(eligibleDate.getMonth() + 1);
+      if (Number.isNaN(eligibleDate.getTime()) || eligibleDate > new Date(`${new Date().toLocaleDateString('en-CA')}T00:00:00`)) return setError('Your student permit must have been held for at least one month.');
+    }
     if (!requiredDocuments.every(r => documents[r])) return setError('Select each supporting document to continue.');
     move(1);
   }
   function submit() {
     if (!consent) return setError('Please confirm that your application details are correct.');
     const ref = `APP-${Date.now().toString(36).toUpperCase()}`;
+    const fees = selected === 0 ? studentPermitFees : driverLicenseFees;
     try {
       const history = JSON.parse(localStorage.getItem('ltms-applications') || '[]');
-      localStorage.setItem('ltms-applications', JSON.stringify([...history, { reference: ref, type: type?.title, category: selected === 1 ? category : undefined, name, email, birth, documents, createdAt: new Date().toISOString() }]));
+      localStorage.setItem('ltms-applications', JSON.stringify([...history, { reference: ref, type: type?.title, category: selected === 1 ? category : undefined, name, email, birth, permitIssueDate: selected === 1 ? permitIssueDate : undefined, documents, fees, createdAt: new Date().toISOString() }]));
       setReference(ref); move(2);
     } catch { setError('Could not save the application in this browser. Please allow local storage and try again.'); }
   }
@@ -323,78 +365,155 @@ function NewApplication({ userType }: { userType: UserType }) {
                   return next;
                 });
               }} className={field}/></label>
-              {selected === 1 && <label className="text-sm font-medium">License Category<select value={category} onChange={e => setCategory(e.target.value)} className={field}><option>Non-professional</option><option>Professional</option></select></label>}
+              {selected === 1 && <>
+                <label className="text-sm font-medium">License Category<select value={category} onChange={e => setCategory(e.target.value)} className={field}><option>Non-professional</option><option>Professional</option></select></label>
+                <label className="text-sm font-medium">Student Permit Issue Date<input required type="date" max={new Date().toLocaleDateString('en-CA')} value={permitIssueDate} onChange={e => setPermitIssueDate(e.target.value)} className={field}/><span className="mt-2 block text-xs font-normal text-slate-600">Your student permit must have been held for at least one month.</span></label>
+              </>}
             </div>
             <h3 className="mb-4 mt-8 text-base font-semibold">Supporting Documents</h3><p className="mb-5 text-sm text-slate-600">PDF, JPG, or PNG, up to 5 MB per file.</p>
             <div className="space-y-4">{requiredDocuments.map(r => <label key={r} className="block rounded-lg border border-dashed border-slate-300 p-4 text-sm font-medium">{r}<input type="file" accept=".pdf,.jpg,.jpeg,.png" className="mt-3 block min-h-11 w-full max-w-full text-sm file:mr-3 file:min-h-11 file:rounded file:border-0 file:bg-blue-50 file:px-3 file:text-blue-800" onChange={e => { const f = e.target.files?.[0]; if (!f) return; if (f.size > 5 * 1024 * 1024 || !/\.(pdf|jpe?g|png)$/i.test(f.name)) { setError('Choose a PDF, JPG, or PNG no larger than 5 MB.'); e.target.value = ''; setDocuments(prev => { const next = { ...prev }; delete next[r]; return next; }); return; } setDocuments({ ...documents, [r]: f.name }); setError(''); }}/></label>)}</div>
             <button className={`${button} mt-7 bg-blue-700 text-white`} onClick={nextStage}>Review application <Icon name="arrow"/></button>
           </> : stage === 1 ? <>
-            <dl className="space-y-4">{[['Application', type.title], ...(selected === 1 ? [['Category', category]] : []), ['Applicant', name], ['Email', email], ['Date of birth', birth], ...requiredDocuments.map(document => [document, documents[document]])].map(([key, value]) => <div key={key} className="flex flex-wrap justify-between gap-3 border-b border-slate-100 pb-4 text-sm"><dt className="text-slate-600">{key}</dt><dd className="break-all font-medium">{value}</dd></div>)}</dl>
+            <dl className="space-y-4">{[['Application', type.title], ...(selected === 1 ? [['Category', category], ['Student permit issued', permitIssueDate]] : []), ['Applicant', name], ['Email', email], ['Date of birth', birth], ...requiredDocuments.map(document => [document, documents[document]])].map(([key, value]) => <div key={key} className="flex flex-wrap justify-between gap-3 border-b border-slate-100 pb-4 text-sm"><dt className="text-slate-600">{key}</dt><dd className="break-all font-medium">{value}</dd></div>)}</dl>
             <label className="my-6 flex min-h-11 items-start gap-3 text-sm leading-7"><input type="checkbox" checked={consent} onChange={e => setConsent(e.target.checked)} className="mt-1.5 h-4 w-4 shrink-0 accent-blue-700"/>I have reviewed my application and confirm that the details are correct.</label>
-            <div className="flex flex-wrap gap-3"><button className={`${button} border border-slate-300`} onClick={() => move(0)}>Edit Details</button><button className={`${button} bg-blue-700 text-white`} onClick={submit}>Save Application <Icon name="check"/></button></div>
-          </> : <div className="rounded-xl bg-emerald-50 p-7 text-emerald-900"><Icon name="check" className="mb-4 h-9 w-9"/><h3 className="text-xl font-semibold">Application Saved</h3><p className="mt-3 text-sm leading-7">Reference: <strong>{reference}</strong><br/>{type.title} · {name}<br/>Your application details have been saved on this browser.</p></div>}
+            <div className="mt-5"><PaymentBreakdown items={selected === 0 ? studentPermitFees : driverLicenseFees}/></div>
+            <div className="flex flex-wrap gap-3"><button className={`${button} border border-slate-300`} onClick={() => move(0)}>Edit Details</button><button className={`${button} bg-blue-700 text-white`} onClick={submit}>Submit Application <Icon name="check"/></button></div>
+          </> : <div className="space-y-5"><div className="rounded-xl bg-emerald-50 p-7 text-emerald-900"><Icon name="check" className="mb-4 h-9 w-9"/><h3 className="text-xl font-semibold">Application Submitted</h3><p className="mt-3 text-sm leading-7">Reference: <strong>{reference}</strong><br/>{type.title} · {name}<br/>Your application has been saved on this browser.</p></div><PaymentBreakdown items={selected === 0 ? studentPermitFees : driverLicenseFees}/></div>}
           {error && <p role="alert" className="mt-5 rounded-lg bg-red-50 p-4 text-sm text-red-700">{error}</p>}
         </div>}
     </section>
   );
 }
 
-function Licensing({ profile, onSave }: { profile: Profile; onSave: (profile: Profile) => void }) {
+function Licensing({ profile }: { profile: Profile }) {
+  const [stage, setStage] = useState(0);
   const [form, setForm] = useState(profile);
-  const [notice, setNotice] = useState('');
+  const [changes, setChanges] = useState({ transmission: false, personal: false, address: false });
+  const [document, setDocument] = useState('');
+  const [branch, setBranch] = useState(branches[0]);
+  const [date, setDate] = useState('');
+  const [time, setTime] = useState('9:00 AM');
+  const [accepted, setAccepted] = useState(false);
+  const [reference, setReference] = useState('');
+  const [error, setError] = useState('');
+  const heading = useRef<HTMLHeadingElement>(null);
   const municipalities = Object.keys(addressOptions[form.province] ?? {});
   const barangays = addressOptions[form.province]?.[form.municipality] ?? {};
+  const changeLabels = [
+    changes.transmission && 'Transmission type',
+    changes.personal && 'Personal details',
+    changes.address && 'Residential address',
+  ].filter(Boolean) as string[];
+  function move(next: number) {
+    setStage(next);
+    setError('');
+    setTimeout(() => heading.current?.focus(), 0);
+  }
   function updateAddress(province: string, municipality?: string, barangay?: string) {
     const cities = Object.keys(addressOptions[province] ?? {});
     const nextMunicipality = municipality ?? cities[0] ?? '';
     const areas = addressOptions[province]?.[nextMunicipality] ?? {};
     const nextBarangay = barangay ?? Object.keys(areas)[0] ?? '';
-    setForm({
-      ...form,
-      province,
-      municipality: nextMunicipality,
-      barangay: nextBarangay,
-      zipCode: areas[nextBarangay] ?? '',
-    });
+    setForm({ ...form, province, municipality: nextMunicipality, barangay: nextBarangay, zipCode: areas[nextBarangay] ?? '' });
   }
+  function next() {
+    if (stage === 0 && !Object.values(changes).some(Boolean)) return setError('Choose at least one type of license revision.');
+    if (stage === 1) {
+      if (changes.personal && (!form.first.trim() || !form.last.trim() || !form.gender || !form.civilStatus)) return setError('Complete the required personal details.');
+      if (changes.address && (!form.houseNumber.trim() || !form.street.trim() || !form.province || !form.municipality || !form.barangay || !form.zipCode)) return setError('Complete every required address field.');
+    }
+    if (stage === 2 && !document) return setError('Upload a supporting document to continue.');
+    if (stage === 3 && (!date || date < localDate())) return setError('Choose today or a future appointment date.');
+    if (stage === 4) {
+      if (!accepted) return setError('Confirm that you have reviewed the revision application.');
+      const id = `REV-${Date.now().toString(36).toUpperCase()}`;
+      try {
+        const history = JSON.parse(localStorage.getItem('ltms-license-revisions') || '[]');
+        localStorage.setItem('ltms-license-revisions', JSON.stringify([...history, { reference: id, changes, details: form, document, branch, date, time, fees: revisionFees, createdAt: new Date().toISOString() }]));
+        setReference(id);
+        move(5);
+        return;
+      } catch {
+        return setError('Could not submit the revision in this browser. Please allow local storage and try again.');
+      }
+    }
+    move(stage + 1);
+  }
+  const stages = ['Select Changes', 'Revision Details', 'Supporting Documents', 'Appointment', 'Review & Payment', 'Confirmation'];
   return (
-    <section className="space-y-5">
-      <form onSubmit={e => {
-        e.preventDefault();
-        const address = [form.houseNumber, form.street, form.barangay, form.municipality, form.province, form.zipCode].filter(Boolean).join(', ');
-        const updated = { ...form, address };
-        onSave(updated);
-        setForm(updated);
-        setNotice('Your licensing and personal details were updated for this session.');
-      }} className="space-y-5">
-        <section className="rounded-xl border border-slate-200 bg-white p-5">
-          <div className="mb-5 flex items-center gap-3"><span className="flex h-11 w-11 items-center justify-center rounded-xl bg-blue-50 text-blue-700"><Icon name="card"/></span><div><h2 className="font-semibold">License Details</h2><p className="text-sm text-slate-600">Update the transmission type on your license.</p></div></div>
-          <label className="block text-sm font-medium">Transmission Type<select value={form.transmission} onChange={e => setForm({ ...form, transmission: e.target.value })} className={field}><option>Automatic</option><option>Manual</option></select></label>
-        </section>
-        <section className="rounded-xl border border-slate-200 bg-white p-5">
-          <h2 className="text-lg font-semibold">Personal Information</h2>
-          <div className="mt-4 grid gap-4">
-            <label className="block text-sm font-medium">First Name<input required value={form.first} onChange={e => setForm({ ...form, first: e.target.value })} className={field}/></label>
-            <label className="block text-sm font-medium">Middle Name<input value={form.middle} onChange={e => setForm({ ...form, middle: e.target.value })} className={field}/></label>
-            <label className="block text-sm font-medium">Last Name<input required value={form.last} onChange={e => setForm({ ...form, last: e.target.value })} className={field}/></label>
-            <label className="block text-sm font-medium">Gender<select value={form.gender} onChange={e => setForm({ ...form, gender: e.target.value })} className={field}><option>Female</option><option>Male</option><option>Prefer not to say</option></select></label>
-            <label className="block text-sm font-medium">Civil Status<select value={form.civilStatus} onChange={e => setForm({ ...form, civilStatus: e.target.value })} className={field}><option>Single</option><option>Married</option><option>Widowed</option><option>Separated</option></select></label>
-          </div>
-        </section>
-        <section className="rounded-xl border border-slate-200 bg-white p-5">
-          <h2 className="text-lg font-semibold">Residential Address</h2>
-          <div className="mt-4 grid gap-4">
-            <label className="block text-sm font-medium">House Number<input required value={form.houseNumber} onChange={e => setForm({ ...form, houseNumber: e.target.value })} className={field}/></label>
-            <label className="block text-sm font-medium">Street<input required value={form.street} onChange={e => setForm({ ...form, street: e.target.value })} className={field}/></label>
-            <label className="block text-sm font-medium">Province<select value={form.province} onChange={e => updateAddress(e.target.value)} className={field}>{Object.keys(addressOptions).map(province => <option key={province}>{province}</option>)}</select></label>
-            <label className="block text-sm font-medium">Municipality / City<select value={form.municipality} onChange={e => updateAddress(form.province, e.target.value)} className={field}>{municipalities.map(municipality => <option key={municipality}>{municipality}</option>)}</select></label>
-            <label className="block text-sm font-medium">Barangay<select value={form.barangay} onChange={e => updateAddress(form.province, form.municipality, e.target.value)} className={field}>{Object.keys(barangays).map(barangay => <option key={barangay}>{barangay}</option>)}</select></label>
-            <label className="block text-sm font-medium">ZIP Code<input readOnly value={barangays[form.barangay] ?? form.zipCode} className={`${field} bg-slate-100`}/></label>
-          </div>
-        </section>
-        {notice && <p role="status" className="rounded-lg bg-emerald-50 p-4 text-sm text-emerald-900">{notice}</p>}
-        <button type="submit" className={`${button} w-full bg-blue-700 text-white`}>Save Licensing Details <Icon name="check"/></button>
-      </form>
+    <section className="rounded-xl border border-slate-200 bg-white p-5">
+      <p className="text-xs font-semibold uppercase tracking-[.14em] text-blue-700">License Revision Application</p>
+      <h2 ref={heading} tabIndex={-1} className="mt-2 text-2xl font-bold outline-none">{stages[stage]}</h2>
+      <ol aria-label="Revision Application Progress" className="my-5 flex flex-wrap gap-2">{stages.map((label, index) => <li key={label} aria-current={stage === index ? 'step' : undefined} className={`rounded-full px-3 py-2 text-xs ${stage === index ? 'bg-blue-700 text-white' : 'bg-slate-100 text-slate-600'}`}>{index + 1}. {label}</li>)}</ol>
+      {stage === 0 && <div className="space-y-3">
+        <p className="mb-4 text-sm leading-6 text-slate-600">Select one or more details you want to revise. Your current profile will not change until the request is processed.</p>
+        {([
+          ['transmission', 'Transmission type', 'Request a change between automatic and manual transmission.'],
+          ['personal', 'Personal details', 'Request a correction or update to your name, gender, or civil status.'],
+          ['address', 'Residential address', 'Request an update to your house number, street, and location.'],
+        ] as const).map(([key, title, description]) => <label key={key} className="flex cursor-pointer items-start gap-3 rounded-xl border border-slate-200 p-4"><input type="checkbox" checked={changes[key]} onChange={e => setChanges({ ...changes, [key]: e.target.checked })} className="mt-1 h-4 w-4 accent-blue-700"/><span><span className="block text-sm font-semibold">{title}</span><span className="mt-1 block text-xs leading-5 text-slate-600">{description}</span></span></label>)}
+      </div>}
+      {stage === 1 && <div className="space-y-5">
+        {changes.transmission && <label className="block text-sm font-medium">Requested Transmission Type<select value={form.transmission} onChange={e => setForm({ ...form, transmission: e.target.value })} className={field}><option>Automatic</option><option>Manual</option></select></label>}
+        {changes.personal && <section className="space-y-4 rounded-xl border border-slate-200 p-4"><h3 className="font-semibold">Updated Personal Details</h3>
+          <label className="block text-sm font-medium">First Name<input required value={form.first} onChange={e => setForm({ ...form, first: e.target.value })} className={field}/></label>
+          <label className="block text-sm font-medium">Middle Name<input value={form.middle} onChange={e => setForm({ ...form, middle: e.target.value })} className={field}/></label>
+          <label className="block text-sm font-medium">Last Name<input required value={form.last} onChange={e => setForm({ ...form, last: e.target.value })} className={field}/></label>
+          <label className="block text-sm font-medium">Gender<select value={form.gender} onChange={e => setForm({ ...form, gender: e.target.value })} className={field}><option>Female</option><option>Male</option><option>Prefer not to say</option></select></label>
+          <label className="block text-sm font-medium">Civil Status<select value={form.civilStatus} onChange={e => setForm({ ...form, civilStatus: e.target.value })} className={field}><option>Single</option><option>Married</option><option>Widowed</option><option>Separated</option></select></label>
+        </section>}
+        {changes.address && <section className="space-y-4 rounded-xl border border-slate-200 p-4"><h3 className="font-semibold">Updated Residential Address</h3>
+          <label className="block text-sm font-medium">House Number<input required value={form.houseNumber} onChange={e => setForm({ ...form, houseNumber: e.target.value })} className={field}/></label>
+          <label className="block text-sm font-medium">Street<input required value={form.street} onChange={e => setForm({ ...form, street: e.target.value })} className={field}/></label>
+          <label className="block text-sm font-medium">Province<select value={form.province} onChange={e => updateAddress(e.target.value)} className={field}>{Object.keys(addressOptions).map(province => <option key={province}>{province}</option>)}</select></label>
+          <label className="block text-sm font-medium">Municipality / City<select value={form.municipality} onChange={e => updateAddress(form.province, e.target.value)} className={field}>{municipalities.map(municipality => <option key={municipality}>{municipality}</option>)}</select></label>
+          <label className="block text-sm font-medium">Barangay<select value={form.barangay} onChange={e => updateAddress(form.province, form.municipality, e.target.value)} className={field}>{Object.keys(barangays).map(barangay => <option key={barangay}>{barangay}</option>)}</select></label>
+          <label className="block text-sm font-medium">ZIP Code<input readOnly value={barangays[form.barangay] ?? form.zipCode} className={`${field} bg-slate-100`}/></label>
+        </section>}
+      </div>}
+      {stage === 2 && <div className="rounded-xl border border-dashed border-slate-300 p-4">
+        <p className="text-sm leading-6 text-slate-600">Upload a supporting document related to your selected revision, such as identity or address evidence. PDF, JPG, or PNG, up to 5 MB.</p>
+        <label className="mt-4 block text-sm font-medium">Supporting Document<input required type="file" accept=".pdf,.jpg,.jpeg,.png" className="mt-2 block min-h-11 w-full text-sm file:mr-3 file:min-h-11 file:rounded file:border-0 file:bg-blue-50 file:px-3 file:text-blue-800" onChange={e => {
+          const file = e.target.files?.[0];
+          if (!file) return;
+          if (file.size > 5 * 1024 * 1024 || !/\.(pdf|jpe?g|png)$/i.test(file.name)) {
+            setDocument('');
+            setError('Choose a PDF, JPG, or PNG no larger than 5 MB.');
+            e.target.value = '';
+            return;
+          }
+          setDocument(file.name);
+          setError('');
+        }}/></label>
+        {document && <p className="mt-3 text-sm text-emerald-800">Selected: {document}</p>}
+      </div>}
+      {stage === 3 && <div className="space-y-4">
+        <p className="text-sm leading-6 text-slate-600">Choose a branch and appointment date to submit your revision request.</p>
+        <label className="block text-sm font-medium">LTO Branch<select value={branch} onChange={e => setBranch(e.target.value)} className={field}>{branches.map(item => <option key={item}>{item}</option>)}</select></label>
+        <label className="block text-sm font-medium">Appointment Date<input type="date" required min={localDate()} value={date} onChange={e => setDate(e.target.value)} className={field}/></label>
+        <label className="block text-sm font-medium">Preferred Time<select value={time} onChange={e => setTime(e.target.value)} className={field}>{['9:00 AM', '10:00 AM', '1:00 PM', '2:00 PM'].map(item => <option key={item}>{item}</option>)}</select></label>
+      </div>}
+      {stage === 4 && <div className="space-y-5">
+        <dl className="space-y-3 text-sm">
+          <div className="flex justify-between gap-3 border-b border-slate-100 pb-3"><dt className="text-slate-600">Revision Requested</dt><dd className="text-right font-medium">{changeLabels.join(', ')}</dd></div>
+          {changes.transmission && <div className="flex justify-between gap-3 border-b border-slate-100 pb-3"><dt className="text-slate-600">Transmission</dt><dd className="font-medium">{form.transmission}</dd></div>}
+          {changes.personal && <div className="flex justify-between gap-3 border-b border-slate-100 pb-3"><dt className="text-slate-600">Name</dt><dd className="font-medium">{[form.first, form.middle, form.last].filter(Boolean).join(' ')}</dd></div>}
+          {changes.address && <div className="flex justify-between gap-3 border-b border-slate-100 pb-3"><dt className="text-slate-600">Address</dt><dd className="max-w-[65%] text-right font-medium">{[form.houseNumber, form.street, form.barangay, form.municipality, form.province, form.zipCode].filter(Boolean).join(', ')}</dd></div>}
+          <div className="flex justify-between gap-3 border-b border-slate-100 pb-3"><dt className="text-slate-600">Supporting Document</dt><dd className="font-medium">{document}</dd></div>
+          <div className="flex justify-between gap-3 border-b border-slate-100 pb-3"><dt className="text-slate-600">Appointment</dt><dd className="text-right font-medium">{branch}<br/>{date} · {time}</dd></div>
+        </dl>
+        <PaymentBreakdown items={revisionFees}/>
+        <label className="flex min-h-11 items-start gap-3 text-sm leading-6"><input type="checkbox" checked={accepted} onChange={e => setAccepted(e.target.checked)} className="mt-1 h-4 w-4 shrink-0 accent-blue-700"/>I confirm these revision details are correct and understand the amount due.</label>
+      </div>}
+      {stage === 5 && <div className="space-y-5">
+        <div className="rounded-xl bg-emerald-50 p-6 text-emerald-900"><Icon name="check" className="mb-3 h-8 w-8"/><h3 className="text-xl font-semibold">Revision Application Submitted</h3><p className="mt-2 text-sm leading-6">Reference: <strong>{reference}</strong><br/>Your current license details have not been changed. The revision is a request awaiting processing.</p></div>
+        <PaymentBreakdown items={revisionFees}/>
+      </div>}
+      {error && <p role="alert" className="mt-5 rounded-lg bg-red-50 p-4 text-sm text-red-700">{error}</p>}
+      {stage < 5 && <div className="mt-6 flex justify-between gap-3 border-t border-slate-200 pt-4">
+        <button className={`${button} border border-slate-300`} disabled={stage === 0} onClick={() => move(stage - 1)}>Back</button>
+        <button className={`${button} bg-blue-700 text-white`} onClick={next}>{stage === 4 ? 'Submit Revision Application' : 'Continue'} <Icon name={stage === 4 ? 'check' : 'arrow'}/></button>
+      </div>}
     </section>
   );
 }
@@ -501,7 +620,7 @@ function Portal() {
     if (!selected || selected.service !== 'Driver’s License Renewal') { setDate(''); setAppointmentId(''); return; }
     setBranch(selected.branch); setDate(selected.date); setTime(selected.time);
   }
-  function navigate(next: number) { setStep(next); setError(''); setTimeout(() => heading.current?.focus(), 0); }
+  function navigate(next: number) { setStep(Math.min(Math.max(next, 0), steps.length - 1)); setError(''); setTimeout(() => heading.current?.focus(), 0); }
   function save() {
     try {
       localStorage.setItem('ltms-renewal-draft', JSON.stringify({ step, details, branch, date, time, files, ready, appointmentId }));
@@ -513,7 +632,9 @@ function Portal() {
       const raw = localStorage.getItem('ltms-renewal-draft');
       if (!raw) { setNotice('No saved draft yet. Start your renewal below.'); return; }
       const draft = JSON.parse(raw);
-      setDetails({ ...draft.details, email: draft.details.email === 'natasha.rosales@email.com' ? initialDetails.email : draft.details.email }); setBranch(draft.branch); setDate(draft.date); setTime(draft.time); setFiles(draft.files); setReady(draft.ready); setStep(draft.step); setAppointmentId(draft.appointmentId || '');
+      const restoredDetails = { ...initialDetails, ...(draft.details ?? {}) };
+      setDetails({ ...restoredDetails, email: restoredDetails.email === 'natasha.rosales@email.com' ? initialDetails.email : restoredDetails.email });
+      setBranch(draft.branch ?? branches[0]); setDate(draft.date ?? ''); setTime(draft.time ?? '9:00 AM'); setFiles(draft.files ?? {}); setReady(Boolean(draft.ready)); setStep(Number.isInteger(draft.step) ? Math.min(Math.max(draft.step, 0), steps.length - 1) : 0); setAppointmentId(draft.appointmentId || '');
       if (draft.appointmentId) {
         const saved: Appointment[] = JSON.parse(localStorage.getItem('ltms-demo-appointments') || '[]');
         const current = saved.find(item => item.id === draft.appointmentId && item.service === 'Driver’s License Renewal');
@@ -526,12 +647,12 @@ function Portal() {
   function next() {
     if (step === 0 && !ready) return setError('Please confirm that you have reviewed the requirements.');
     if (step === 1 && Object.values(errors).some(Boolean)) return setError('Please correct the highlighted details.');
-    if (step === 2 && Object.keys(files).length < requirements.length) return setError('Please select a document for each requirement.');
+    if (step === 2 && !requirements.every(item => Boolean(files[item.title]))) return setError('Please select a document for each requirement.');
     if (step === 3 && (!date || date < today)) return setError('Please choose today or a future appointment date.');
     if (step === 4) {
       if (!accepted) return setError('Please confirm that your application details are correct.');
       setFinished(true);
-      try { localStorage.setItem('ltms-renewal-preview', JSON.stringify({ details, branch, date, time, createdAt: new Date().toISOString() })); } catch { /* Confirmation remains available in the current session. */ }
+      try { localStorage.setItem('ltms-renewal-preview', JSON.stringify({ details, branch, date, time, fees: renewalFees, createdAt: new Date().toISOString() })); } catch { /* Confirmation remains available in the current session. */ }
     } else navigate(step + 1);
   }
   const navItems: { label: string; icon: IconName }[] = [
@@ -606,7 +727,7 @@ function Portal() {
                 </button>)}
               </div>
             </section>
-          ) : view === 'Appointments' ? <Appointments onChange={syncAppointments} serviceOptions={appointmentServices}/> : view === 'Licensing' && userType === 'nonPro' ? <Licensing profile={details} onSave={setDetails}/> : view === 'CDE learning' && userType === 'nonPro' ? <CdeExam learner={`${details.first} ${details.last}`}/> : view === 'New application' && userType === 'student' ? <NewApplication userType={userType}/> : view !== 'License renewal' ? (
+          ) : view === 'Appointments' ? <Appointments onChange={syncAppointments} serviceOptions={appointmentServices}/> : view === 'Licensing' && userType === 'nonPro' ? <Licensing profile={details}/> : view === 'CDE learning' && userType === 'nonPro' ? <CdeExam learner={`${details.first} ${details.last}`}/> : view === 'New application' && userType === 'student' ? <NewApplication userType={userType}/> : view !== 'License renewal' ? (
             <section className="rounded-2xl border border-slate-200 bg-white p-5">
               <Icon name={view === 'My transactions' ? 'folder' : 'help'} className="mb-5 h-10 w-10 text-blue-700"/>
               <h2 className="text-2xl font-semibold">{view === 'My transactions' ? userType === 'student' ? 'Your application workspace' : 'Your renewal workspace' : 'How can we help?'}</h2>
@@ -614,8 +735,10 @@ function Portal() {
               <div className="mt-7 flex flex-wrap gap-3"><button onClick={() => setView(userType === 'student' ? 'New application' : 'License renewal')} className={`${button} bg-blue-700 text-white hover:bg-blue-800`}>{userType === 'student' ? 'Go to application' : 'Go to license renewal'} <Icon name="arrow"/></button>{userType === 'nonPro' && <button onClick={restore} className={`${button} border border-slate-300 hover:bg-slate-50`}>Restore local draft</button>}</div>
             </section>
           ) : finished ? (
-            <section className="rounded-2xl border border-slate-200 bg-white px-6 py-14 text-center">
-              <span className="mx-auto flex h-16 w-16 items-center justify-center rounded-full bg-emerald-50 text-emerald-700"><Icon name="check" className="h-8 w-8"/></span><h2 className="mt-6 text-3xl font-bold">You’re Ready for the Next Step</h2><p className="mx-auto mt-4 max-w-lg text-sm leading-7 text-slate-600">Your renewal details have been saved on this browser. Review your visit details below.</p><div className="mx-auto my-7 max-w-lg rounded-xl bg-slate-50 p-6 text-sm leading-8"><p className="font-semibold">{branch}</p><p>{date} at {time}</p><p>Bring your original license and supporting documents.</p></div><button className={`${button} bg-blue-700 text-white`} onClick={() => { setFinished(false); navigate(0); }}>Review Renewal Again <Icon name="arrow"/></button>
+            <section className="rounded-2xl border border-slate-200 bg-white p-6">
+              <div className="text-center"><span className="mx-auto flex h-16 w-16 items-center justify-center rounded-full bg-emerald-50 text-emerald-700"><Icon name="check" className="h-8 w-8"/></span><h2 className="mt-5 text-2xl font-bold">Renewal Request Confirmed</h2><p className="mx-auto mt-3 max-w-lg text-sm leading-7 text-slate-600">Your renewal details were saved on this browser. Review your appointment and amount due below.</p><div className="mx-auto my-6 max-w-lg rounded-xl bg-slate-50 p-5 text-sm leading-7"><p className="font-semibold">{branch}</p><p>{date} at {time}</p><p>Bring your original license and supporting documents.</p></div></div>
+              <PaymentBreakdown items={renewalFees}/>
+              <button className={`${button} mt-5 w-full bg-blue-700 text-white`} onClick={() => { setFinished(false); navigate(0); }}>Review Renewal Again <Icon name="arrow"/></button>
             </section>
           ) : <>
             <section aria-label="Renewal Guidance" className="mb-5 rounded-xl border border-blue-200 bg-blue-50 p-4">
@@ -632,10 +755,10 @@ function Portal() {
                 <div className="border-b border-slate-200 px-5 py-5"><p className="mb-2 text-xs font-semibold tracking-wider text-blue-700">STEP {step + 1} OF {steps.length}</p><h2 ref={heading} tabIndex={-1} className="text-xl font-semibold tracking-tight outline-none">{text.title(['Let’s get you ready', 'Check your personal details', 'Add your supporting documents', 'Plan your LTO visit', 'One last look before you finish'][step])}</h2><p className="mt-2 text-sm leading-6 text-slate-600">{['Here’s what you’ll need for a smooth renewal.', 'Make sure your contact and license information is up to date.', 'Select clear PDF, JPG, or PNG files, up to 5 MB each.', 'Create or select a Driver’s License Renewal appointment below.', 'Review your information before confirming.'][step]}</p></div>
                 <div className="px-4 py-5">
                   {step === 0 && <><div className="mb-5 flex items-center gap-2 text-sm font-semibold"><Icon name="folder" className="h-4 w-4 text-blue-700"/>Your renewal checklist <span className="ml-auto text-xs font-normal text-slate-600">{requirements.length} requirements</span></div><div className="space-y-3">{requirements.map(item => <div key={item.title} className="flex items-start gap-4 rounded-xl border border-slate-200 p-4"><span className="flex h-11 w-11 shrink-0 items-center justify-center rounded-lg bg-[#eef3fc] text-blue-700"><Icon name={item.icon}/></span><div className="min-w-0 flex-1"><div className="flex flex-wrap items-center justify-between gap-2"><h3 className="text-sm font-semibold">{item.title}</h3><span className="rounded bg-slate-100 px-2 py-1 text-xs text-slate-600">{item.tag}</span></div><p className="mt-1.5 text-sm leading-6 text-slate-600">{item.description}</p></div></div>)}</div><label className="mt-6 flex min-h-11 cursor-pointer items-start gap-3 text-sm leading-6 text-slate-600"><input type="checkbox" checked={ready} onChange={e => setReady(e.target.checked)} className="mt-1 h-4 w-4 shrink-0 accent-blue-700"/>I’ve reviewed the requirements and I’m ready to begin.</label></>}
-                  {step === 1 && <div className="grid gap-5">{(Object.keys(initialDetails) as (keyof typeof initialDetails)[]).map(key => <label key={key} className="text-sm font-medium">{text.title(({ first: 'First name', last: 'Last name', email: 'Email address', phone: 'Mobile number', license: 'License number', address: 'Residential address' })[key])}<input value={details[key]} type={key === 'email' ? 'email' : 'text'} onChange={e => setDetails({ ...details, [key]: e.target.value })} aria-invalid={!!errors[key]} aria-describedby={errors[key] ? `${key}-error` : undefined} className={`mt-2 min-h-12 w-full rounded-lg border bg-white px-3 text-sm font-normal outline-none focus:ring-2 focus:ring-blue-500 ${errors[key] ? 'border-red-600' : 'border-slate-300'}`}/>{errors[key] && <span id={`${key}-error`} className="mt-2 block text-sm font-normal text-red-700">{errors[key]}</span>}</label>)}</div>}
-                  {step === 2 && <div className="space-y-5">{requirements.map(item => <div key={item.title} className="rounded-xl border border-dashed border-slate-300 p-5"><h3 className="text-sm font-semibold">{item.title}</h3><label className="mt-3 flex min-h-16 cursor-pointer items-center gap-3 rounded-lg bg-slate-50 p-3 text-sm text-blue-700"><Icon name={files[item.title] ? 'check' : 'upload'}/><span className="min-w-0 flex-1 break-words">{files[item.title] || 'Choose a document'}<input type="file" accept=".pdf,.jpg,.jpeg,.png" className="mt-2 block max-w-full text-xs text-slate-600 file:mr-3 file:rounded file:border-0 file:bg-blue-100 file:px-3 file:py-2 file:text-blue-900" onChange={e => { const file = e.target.files?.[0]; if (!file) return; if (file.size > 5 * 1024 * 1024 || !/\.(pdf|jpe?g|png)$/i.test(file.name)) { setError('Choose a PDF, JPG, or PNG file smaller than 5 MB.'); e.target.value = ''; return; } setFiles({ ...files, [item.title]: file.name }); setError(''); }}/></span></label></div>)}<p className="text-sm leading-6 text-slate-600">Choose clear, readable copies of all required documents.</p></div>}
+                  {step === 1 && <div className="grid gap-5">{renewalDetailFields.map(({ key, label, type }) => <label key={key} className="text-sm font-medium">{label}<input required value={details[key]} type={type} onChange={e => setDetails({ ...details, [key]: e.target.value })} aria-invalid={!!errors[key]} aria-describedby={errors[key] ? `${key}-error` : undefined} className={`mt-2 min-h-12 w-full rounded-lg border bg-white px-3 text-sm font-normal outline-none focus:ring-2 focus:ring-blue-500 ${errors[key] ? 'border-red-600' : 'border-slate-300'}`}/>{errors[key] && <span id={`${key}-error`} className="mt-2 block text-sm font-normal text-red-700">{errors[key]}</span>}</label>)}</div>}
+                  {step === 2 && <div className="space-y-5">{requirements.map(item => <div key={item.title} className="rounded-xl border border-dashed border-slate-300 p-5"><h3 className="text-sm font-semibold">{item.title}</h3><label className="mt-3 flex min-h-16 cursor-pointer items-center gap-3 rounded-lg bg-slate-50 p-3 text-sm text-blue-700"><Icon name={files[item.title] ? 'check' : 'upload'}/><span className="min-w-0 flex-1 break-words">{files[item.title] || 'Choose a document'}<input type="file" accept=".pdf,.jpg,.jpeg,.png" className="mt-2 block max-w-full text-xs text-slate-600 file:mr-3 file:rounded file:border-0 file:bg-blue-100 file:px-3 file:py-2 file:text-blue-900" onChange={e => { const file = e.target.files?.[0]; if (!file) return; if (file.size > 5 * 1024 * 1024 || !/\.(pdf|jpe?g|png)$/i.test(file.name)) { setError('Choose a PDF, JPG, or PNG file smaller than 5 MB.'); e.target.value = ''; setFiles(prev => { const next = { ...prev }; delete next[item.title]; return next; }); return; } setFiles({ ...files, [item.title]: file.name }); setError(''); }}/></span></label></div>)}<p className="text-sm leading-6 text-slate-600">Choose clear, readable copies of all required documents.</p></div>}
                   {step === 3 && <div className="space-y-5">{date && <p role="status" className="rounded-lg bg-emerald-50 p-4 text-sm leading-6 text-emerald-900"><strong>Selected Appointment</strong><br/>{branch}<br/>{date} · {time}<br/>Use another renewal appointment below to change it.</p>}<Appointments lockedService="Driver’s License Renewal" onChange={syncAppointments} onSelect={appointment => { if (appointment.service !== 'Driver’s License Renewal') { setError('Select a Driver’s License Renewal appointment to use in this flow.'); return; } setAppointmentId(appointment.id); setBranch(appointment.branch); setDate(appointment.date); setTime(appointment.time); setError(''); }}/></div>}
-                  {step === 4 && <><dl className="space-y-4">{[['Applicant', `${details.first} ${details.last}`], ['License Number', details.license], ['Email Address', details.email], ['Valid Until', licenseValidity], ['Renewal Type', 'Early Renewal'], ['Documents', `${Object.keys(files).length} of ${requirements.length} selected`], ['LTO Branch', branch], ['Preferred Appointment', `${date} · ${time}`], ['Payment', 'Not Collected']].map(([label, value]) => <div key={label} className="flex flex-wrap justify-between gap-2 border-b border-slate-100 pb-4 text-sm"><dt className="text-slate-600">{label}</dt><dd className="font-medium">{value}</dd></div>)}</dl><label className="mt-6 flex min-h-11 items-start gap-3 text-sm leading-6"><input type="checkbox" checked={accepted} onChange={e => setAccepted(e.target.checked)} className="mt-1 h-4 w-4 shrink-0 accent-blue-700"/>I have reviewed my renewal details and confirm that they are correct.</label></>}
+                  {step === 4 && <><dl className="space-y-4">{[['Applicant', `${details.first} ${details.last}`], ['License Number', details.license], ['Email Address', details.email], ['Valid Until', licenseValidity], ['Renewal Type', 'Early Renewal'], ['Documents', `${requirements.filter(item => Boolean(files[item.title])).length} of ${requirements.length} selected`], ['LTO Branch', branch], ['Preferred Appointment', `${date} · ${time}`]].map(([label, value]) => <div key={label} className="flex flex-wrap justify-between gap-2 border-b border-slate-100 pb-4 text-sm"><dt className="text-slate-600">{label}</dt><dd className="font-medium">{value}</dd></div>)}</dl><PaymentBreakdown items={renewalFees}/><label className="mt-6 flex min-h-11 items-start gap-3 text-sm leading-6"><input type="checkbox" checked={accepted} onChange={e => setAccepted(e.target.checked)} className="mt-1 h-4 w-4 shrink-0 accent-blue-700"/>I have reviewed my renewal details and confirm that they are correct.</label></>}
                   {error && <p role="alert" className="mt-4 rounded-lg bg-red-50 p-3 text-sm text-red-700">{error}</p>}
                 </div>
                 <div className="flex flex-wrap items-center justify-between gap-2 border-t border-slate-200 bg-[#fcfdff] px-4 py-4"><button onClick={step ? () => navigate(step - 1) : save} className={`${button} px-2 text-slate-600 hover:text-blue-700`}>{step ? 'Back' : 'Save for Later'}</button><button onClick={next} className={`${button} bg-[#2459c4] px-4 text-white shadow-sm hover:bg-blue-800`}>{step === 4 ? 'Confirm Details' : 'Continue'}<Icon name="arrow" className="h-4 w-4"/></button></div>
