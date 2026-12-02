@@ -41,11 +41,75 @@ const requirements = [
   { title: 'Medical certificate', description: 'Get examined at an LTO-accredited medical clinic.', icon: 'shield' as IconName, tag: 'Required' },
 ].map(item => ({ ...item, title: text.title(item.title) }));
 const initialDetails = { first: 'Natasha', last: 'Rosales', email: 'natasha.rosales@gmail.com', phone: '0917 123 4567', license: 'N01-12-345678', address: 'Quezon City, Metro Manila' };
+type DemoAccount = { email: string; password: string; first: string; last: string; phone: string };
 const licenseValidity = 'December 2, 2026';
 const button = 'inline-flex min-h-13 items-center justify-center gap-3 rounded-xl px-6 text-sm font-semibold transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-blue-700 focus-visible:ring-offset-2';
 
 const field = 'mt-2 min-h-13 min-w-0 w-full rounded-xl border border-slate-400 bg-white px-4 text-base font-normal text-slate-900 placeholder:text-slate-600 outline-none focus:border-blue-700 focus:ring-2 focus:ring-blue-700';
-function Login({ onLogin }: { onLogin: () => void }) {
+function Welcome({ onLogin, onRegister }: { onLogin: () => void; onRegister: () => void }) {
+  return (
+    <main className="flex min-h-screen flex-col overflow-x-hidden bg-[#f5f7fb] font-sans text-[#172741]">
+      <section className="border-t-4 border-[#b3262e] bg-[#12366b] px-6 pb-10 pt-7 text-white">
+        <Brand light/>
+        <div className="mt-12">
+          <p className="mb-3 text-xs font-semibold tracking-[.14em] text-blue-100">LAND TRANSPORTATION MANAGEMENT SYSTEM</p>
+          <h1 className="text-3xl font-bold leading-tight tracking-tight">Your LTO services,<br/>all in one place.</h1>
+          <p className="mt-4 text-sm leading-7 text-blue-100">Manage your license, applications, appointments, and driver education with a simpler online experience.</p>
+        </div>
+      </section>
+      <section className="flex flex-1 flex-col justify-center px-6 py-8">
+        <h2 className="text-xl font-bold">Welcome to LTMS</h2>
+        <p className="mt-2 text-sm leading-6 text-slate-600">Sign in to continue or create an account to get started.</p>
+        <div className="mt-7 space-y-3">
+          <button onClick={onRegister} className={`${button} w-full bg-blue-700 text-white hover:bg-blue-800`}>Register Now <Icon name="arrow"/></button>
+          <button onClick={onLogin} className={`${button} w-full border border-slate-300 bg-white text-blue-800 hover:bg-blue-50`}>Login</button>
+        </div>
+        <div className="mt-8 grid grid-cols-3 gap-2 border-t border-slate-200 pt-6 text-center">
+          {[['card', 'Licensing'], ['calendar', 'Appointments'], ['book', 'CDE learning']].map(([icon, label]) => (
+            <div key={label} className="flex flex-col items-center gap-2 text-xs font-medium text-slate-600"><span className="flex h-10 w-10 items-center justify-center rounded-xl bg-blue-50 text-blue-700"><Icon name={icon as IconName}/></span>{label}</div>
+          ))}
+        </div>
+      </section>
+      <footer className="px-6 pb-6 text-center text-xs text-slate-500">© {new Date().getFullYear()} LTMS Portal · Designed for a better journey.</footer>
+    </main>
+  );
+}
+function Register({ onBack, onLogin, onRegister }: { onBack: () => void; onLogin: () => void; onRegister: (account: DemoAccount) => void }) {
+  const [first, setFirst] = useState('');
+  const [last, setLast] = useState('');
+  const [email, setEmail] = useState('');
+  const [phone, setPhone] = useState('');
+  const [password, setPassword] = useState('');
+  const [confirmPassword, setConfirmPassword] = useState('');
+  const [error, setError] = useState('');
+  return (
+    <main className="min-h-screen overflow-x-hidden bg-[#f5f7fb] font-sans text-[#172741]">
+      <section className="border-t-4 border-[#b3262e] bg-[#12366b] px-6 py-7 text-white"><Brand light/><p className="mt-7 border-t border-blue-200/40 pt-5 text-xs font-semibold tracking-[.14em] text-white">CREATE YOUR ACCOUNT</p></section>
+      <section className="px-6 py-7">
+        <button onClick={onBack} className="mb-5 min-h-11 text-sm font-semibold text-blue-800 underline focus-visible:ring-2">Back to welcome</button>
+        <h1 className="text-2xl font-bold tracking-tight">Register Now</h1>
+        <p className="mt-2 text-sm leading-6 text-slate-600">Enter your details to set up your LTMS profile.</p>
+        <form className="mt-6 space-y-4" onSubmit={e => {
+          e.preventDefault();
+          if (password.length < 8) return setError('Use a password with at least 8 characters.');
+          if (password !== confirmPassword) return setError('Your passwords do not match.');
+          onRegister({ email: email.trim(), password, first: first.trim(), last: last.trim(), phone: phone.trim() });
+        }}>
+          <label className="block text-sm font-semibold">First Name<input autoComplete="given-name" required value={first} onChange={e => setFirst(e.target.value)} className={field} placeholder="Enter your first name"/></label>
+          <label className="block text-sm font-semibold">Last Name<input autoComplete="family-name" required value={last} onChange={e => setLast(e.target.value)} className={field} placeholder="Enter your last name"/></label>
+          <label className="block text-sm font-semibold">Email Address<input autoComplete="email" type="email" required value={email} onChange={e => setEmail(e.target.value)} className={field} placeholder="name@example.com"/></label>
+          <label className="block text-sm font-semibold">Mobile Number<input autoComplete="tel" type="tel" required value={phone} onChange={e => setPhone(e.target.value)} className={field} placeholder="09xx xxx xxxx"/></label>
+          <label className="block text-sm font-semibold">Password<input autoComplete="new-password" type="password" required value={password} onChange={e => setPassword(e.target.value)} className={field} placeholder="At least 8 characters"/></label>
+          <label className="block text-sm font-semibold">Confirm Password<input autoComplete="new-password" type="password" required value={confirmPassword} onChange={e => setConfirmPassword(e.target.value)} className={field} placeholder="Re-enter your password"/></label>
+          {error && <p role="alert" className="rounded-lg bg-red-50 p-3 text-sm text-red-700">{error}</p>}
+          <button type="submit" className={`${button} w-full bg-blue-700 text-white hover:bg-blue-800`}>Create Account <Icon name="arrow"/></button>
+        </form>
+        <p className="mt-5 text-center text-sm text-slate-600">Already registered? <button onClick={onLogin} className="min-h-11 font-semibold text-blue-800 underline">Login</button></p>
+      </section>
+    </main>
+  );
+}
+function Login({ onLogin, onBack, onRegister }: { onLogin: (username: string, password: string) => boolean; onBack: () => void; onRegister: () => void }) {
   const [username, setUsername] = useState('');
   const [password, setPassword] = useState('');
   const [show, setShow] = useState(false);
@@ -56,14 +120,16 @@ function Login({ onLogin }: { onLogin: () => void }) {
         <Brand light/>
         <div className="mt-7 border-t border-blue-200/40 pt-5"><p className="mb-2 text-xs font-semibold tracking-[.14em] text-white">LAND TRANSPORTATION MANAGEMENT SYSTEM</p><h1 className="text-2xl font-bold leading-tight">Your Licensing Services,<br/>Made Simpler.</h1><p className="mt-3 text-sm leading-6 text-white">Renew, apply, and prepare—one clear step at a time.</p></div>
       </section>
-      <section className="flex items-center justify-center px-6 py-8">
+      <section className="px-6 py-8">
+        <button onClick={onBack} className="mb-5 min-h-11 text-sm font-semibold text-blue-800 underline focus-visible:ring-2">Back to welcome</button>
         <div className="w-full min-w-0"><h2 className="text-2xl font-bold tracking-tight">Sign In</h2><p className="mt-3 text-sm leading-6 text-slate-700">Access your license applications and appointments.</p>
-          <form className="mt-8 space-y-5" onSubmit={e => { e.preventDefault(); if (username.trim() === 'admin' && password === 'admin123') onLogin(); else setError('Incorrect username or password. Please check your sign-in details.'); }}>
+          <form className="mt-8 space-y-5" onSubmit={e => { e.preventDefault(); if (!onLogin(username.trim(), password)) setError('Incorrect username or password. Please check your sign-in details.'); }}>
             <label className="block text-sm font-semibold" htmlFor="login-user">Email or Username<input id="login-user" autoComplete="username" required value={username} onChange={e => { setUsername(e.target.value); setError(''); }} className={field} placeholder="Enter your email or username"/></label>
             <label className="block text-sm font-semibold" htmlFor="login-password">Password<div className="relative"><input id="login-password" autoComplete="current-password" required type={show ? 'text' : 'password'} value={password} onChange={e => { setPassword(e.target.value); setError(''); }} className={`${field} pr-20`} placeholder="Enter your password"/><button type="button" aria-pressed={show} onClick={() => setShow(!show)} className="absolute right-1 top-3 min-h-11 px-3 text-sm text-blue-700 focus-visible:ring-2">{show ? 'Hide' : 'Show'}</button></div></label>
             {error && <p role="alert" className="rounded-lg bg-red-50 p-3 text-sm text-red-700">{error}</p>}
             <button type="submit" className={`${button} w-full bg-blue-700 text-white hover:bg-blue-800`}>Sign In <Icon name="arrow"/></button>
           </form>
+          <p className="mt-5 text-center text-sm text-slate-600">New to LTMS? <button onClick={onRegister} className="min-h-11 font-semibold text-blue-800 underline">Register now</button></p>
         </div>
       </section>
     </main>
@@ -303,8 +369,10 @@ function Appointments({ onSelect, onChange, lockedService }: { onSelect?: (appoi
 
 function Portal() {
   const [loggedIn, setLoggedIn] = useState(false);
+  const [authView, setAuthView] = useState<'welcome' | 'login' | 'register'>('welcome');
+  const [account, setAccount] = useState<DemoAccount | null>(null);
   const [step, setStep] = useState(0);
-  const [view, setView] = useState('License renewal');
+  const [view, setView] = useState('Overview');
   const [mobileNav, setMobileNav] = useState(false);
   const [details, setDetails] = useState(initialDetails);
   const [files, setFiles] = useState<Record<string, string>>({});
@@ -371,7 +439,18 @@ function Portal() {
     { label: 'New application', icon: 'card' }, { label: 'Appointments', icon: 'calendar' },
     { label: 'CDE learning', icon: 'book' }, { label: 'My transactions', icon: 'folder' },
   ];
-  if (!loggedIn) return <Login onLogin={() => setLoggedIn(true)}/>;
+  if (!loggedIn) {
+    if (authView === 'register') return <Register onBack={() => setAuthView('welcome')} onLogin={() => setAuthView('login')} onRegister={newAccount => { setAccount(newAccount); setDetails({ ...details, first: newAccount.first, last: newAccount.last, email: newAccount.email, phone: newAccount.phone }); setLoggedIn(true); setView('Overview'); }}/>;
+    if (authView === 'login') return <Login onBack={() => setAuthView('welcome')} onRegister={() => setAuthView('register')} onLogin={(username, password) => {
+      if (account && username.toLowerCase() === account.email.toLowerCase() && password === account.password) {
+        setDetails({ ...details, first: account.first, last: account.last, email: account.email, phone: account.phone });
+        setLoggedIn(true); setView('Overview'); return true;
+      }
+      if (username === 'admin' && password === 'admin123') { setLoggedIn(true); setView('Overview'); return true; }
+      return false;
+    }}/>;
+    return <Welcome onLogin={() => setAuthView('login')} onRegister={() => setAuthView('register')}/>;
+  }
   return (
     <div className="min-h-screen overflow-x-hidden bg-[#f5f7fb] pb-24 font-sans text-[#172741]">
       <div>
@@ -379,15 +458,37 @@ function Portal() {
           <Brand/>
           <button aria-label={mobileNav ? 'Close Services Menu' : 'Open Services Menu'} aria-expanded={mobileNav} aria-controls="mobile-menu" onClick={() => setMobileNav(!mobileNav)} className="flex h-11 w-11 shrink-0 items-center justify-center rounded-xl border border-slate-400 text-slate-900 focus-visible:ring-2 focus-visible:ring-blue-700"><Icon name="menu"/></button>
         </header>
-        {mobileNav && <nav id="mobile-menu" aria-label="All Services" className="space-y-1 border-b border-slate-200 bg-white p-4">{navItems.map(item => <button key={item.label} onClick={() => { setView(item.label); setMobileNav(false); }} aria-current={view === item.label ? 'page' : undefined} className={`flex min-h-12 w-full items-center gap-3 rounded-lg px-4 text-left text-sm font-medium focus-visible:ring-2 ${view === item.label ? 'bg-blue-50 text-blue-800' : 'text-slate-700'}`}><Icon name={item.icon}/>{text.title(item.label)}</button>)}<button onClick={() => { setView('Help center'); setMobileNav(false); }} className="flex min-h-12 w-full items-center gap-3 px-4 text-sm focus-visible:ring-2"><Icon name="help"/>Help Center</button><button onClick={() => { setLoggedIn(false); setMobileNav(false); setNotice(''); }} className="flex min-h-12 w-full items-center gap-3 px-4 text-sm text-red-700 focus-visible:ring-2"><Icon name="logout"/>Sign Out</button></nav>}
+        {mobileNav && <nav id="mobile-menu" aria-label="All Services" className="space-y-1 border-b border-slate-200 bg-white p-4">{navItems.map(item => <button key={item.label} onClick={() => { setView(item.label); setMobileNav(false); }} aria-current={view === item.label ? 'page' : undefined} className={`flex min-h-12 w-full items-center gap-3 rounded-lg px-4 text-left text-sm font-medium focus-visible:ring-2 ${view === item.label ? 'bg-blue-50 text-blue-800' : 'text-slate-700'}`}><Icon name={item.icon}/>{text.title(item.label)}</button>)}<button onClick={() => { setView('Help center'); setMobileNav(false); }} className="flex min-h-12 w-full items-center gap-3 px-4 text-sm focus-visible:ring-2"><Icon name="help"/>Help Center</button><button onClick={() => { setLoggedIn(false); setAuthView('welcome'); setMobileNav(false); setNotice(''); }} className="flex min-h-12 w-full items-center gap-3 px-4 text-sm text-red-700 focus-visible:ring-2"><Icon name="logout"/>Sign Out</button></nav>}
         <main className="px-4 py-6">
           {notice && <div role="status" className="mb-5 flex items-center justify-between gap-4 rounded-lg border border-blue-200 bg-blue-50 px-5 py-3 text-sm text-blue-900">{notice}<button onClick={() => setNotice('')} aria-label="Dismiss notification" className="min-h-11 min-w-11 text-xl">×</button></div>}
           <div className="mb-6"><p className="mb-3 text-xs font-semibold uppercase tracking-[.14em] text-blue-700">Your Mobile Workspace</p><h1 className="text-[26px] font-bold leading-tight tracking-tight">{text.title(view === 'License renewal' ? 'Driver’s license renewal' : view)}</h1><p className="mt-2 text-sm leading-6 text-slate-600">A simpler journey, one step at a time.</p></div>
           {view === 'License renewal' && <div className="mb-5 flex items-start gap-3 rounded-xl border border-slate-200 bg-white p-4"><Icon name="card" className="mt-0.5 h-5 w-5 text-blue-800"/><div><p className="text-sm font-semibold text-blue-900">Early Renewal</p><p className="mt-1 text-sm leading-6 text-slate-700">Current License Valid Until {licenseValidity}</p></div></div>}
-          {view === 'Appointments' ? <Appointments onChange={syncAppointments}/> : view === 'CDE learning' ? <CdeExam learner={`${details.first} ${details.last}`}/> : view === 'New application' ? <NewApplication/> : view !== 'License renewal' ? (
+          {view === 'Overview' ? (
+            <section>
+              <div className="mb-5 rounded-2xl bg-[#12366b] p-5 text-white">
+                <p className="text-xs font-semibold uppercase tracking-[.14em] text-blue-100">LTMS Dashboard</p>
+                <h2 className="mt-2 text-2xl font-bold">Welcome {details.first}!</h2>
+                <p className="mt-2 text-sm leading-6 text-blue-100">What would you like to do today?</p>
+              </div>
+              <h2 className="mb-3 text-base font-bold">Available Services</h2>
+              <div className="space-y-3">
+                {[
+                  { view: 'License renewal', title: 'License Renewal', description: 'Review requirements and continue your renewal.', icon: 'card' as IconName },
+                  { view: 'Appointments', title: 'Appointments', description: 'Book, review, or update your LTO visit.', icon: 'calendar' as IconName },
+                  { view: 'New application', title: 'Applications', description: 'Start a student permit, driver’s, or conductor’s license application.', icon: 'folder' as IconName },
+                  { view: 'CDE learning', title: 'CDE Exam', description: 'Prepare for your Comprehensive Driver’s Education exam.', icon: 'book' as IconName },
+                  { view: 'My transactions', title: 'My Transactions', description: 'View your saved renewal and application activity.', icon: 'folder' as IconName },
+                ].map(item => <button key={item.view} onClick={() => setView(item.view)} className="flex min-h-24 w-full items-center gap-4 rounded-xl border border-slate-200 bg-white p-4 text-left transition-colors hover:border-blue-300 hover:bg-blue-50 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-blue-700">
+                  <span className="flex h-12 w-12 shrink-0 items-center justify-center rounded-xl bg-blue-50 text-blue-700"><Icon name={item.icon}/></span>
+                  <span className="min-w-0 flex-1"><span className="block text-sm font-semibold text-[#172741]">{item.title}</span><span className="mt-1 block text-xs leading-5 text-slate-600">{item.description}</span></span>
+                  <Icon name="chevron" className="h-5 w-5 text-slate-500"/>
+                </button>)}
+              </div>
+            </section>
+          ) : view === 'Appointments' ? <Appointments onChange={syncAppointments}/> : view === 'CDE learning' ? <CdeExam learner={`${details.first} ${details.last}`}/> : view === 'New application' ? <NewApplication/> : view !== 'License renewal' ? (
             <section className="rounded-2xl border border-slate-200 bg-white p-5">
               <Icon name={view === 'CDE learning' ? 'book' : view === 'My transactions' ? 'folder' : 'help'} className="mb-5 h-10 w-10 text-blue-700"/>
-              <h2 className="text-2xl font-semibold">{view === 'Overview' ? 'Welcome back, Natasha.' : view === 'CDE learning' ? 'Prepare for your license renewal' : view === 'My transactions' ? 'Your renewal workspace' : 'How can we help?'}</h2>
+              <h2 className="text-2xl font-semibold">{view === 'CDE learning' ? 'Prepare for your license renewal' : view === 'My transactions' ? 'Your renewal workspace' : 'How can we help?'}</h2>
               <p className="mt-3 max-w-2xl text-sm leading-7 text-slate-600">{view === 'CDE learning' ? 'Review road safety, complete the questions, and check your results.' : view === 'My transactions' ? 'Continue your saved renewal draft or manage your appointment from Schedule.' : view === 'Help center' ? 'Prepare your existing license, CDE certificate, and Medical Certificate. Review your personal details, choose an appointment, then review your application.' : 'Your driver’s license renewal is all in one place. Follow the guided steps and save your progress as you go.'}</p>
               <div className="mt-7 flex flex-wrap gap-3"><button onClick={() => setView('License renewal')} className={`${button} bg-blue-700 text-white hover:bg-blue-800`}>Go to license renewal <Icon name="arrow"/></button><button onClick={restore} className={`${button} border border-slate-300 hover:bg-slate-50`}>Restore local draft</button></div>
             </section>
