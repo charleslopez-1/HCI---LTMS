@@ -40,7 +40,15 @@ const requirements = [
   { title: 'CDE certificate of completion', description: 'Complete the Comprehensive Driver’s Education course and exam.', icon: 'book' as IconName, tag: 'Required' },
   { title: 'Medical certificate', description: 'Get examined at an LTO-accredited medical clinic.', icon: 'shield' as IconName, tag: 'Required' },
 ].map(item => ({ ...item, title: text.title(item.title) }));
-const initialDetails = { first: 'Natasha', last: 'Rosales', email: 'natasha.rosales@gmail.com', phone: '0917 123 4567', license: 'N01-12-345678', address: 'Quezon City, Metro Manila' };
+const initialDetails = {
+  first: 'Natasha', middle: '', last: 'Rosales', email: 'natasha.rosales@gmail.com',
+  phone: '0917 123 4567', license: 'N01-12-345678', address: '123 Main Street, Batasan Hills, Quezon City, Metro Manila, 1126',
+  gender: 'Female', civilStatus: 'Single', houseNumber: '123', street: 'Main Street',
+  province: 'Metro Manila', municipality: 'Quezon City', barangay: 'Batasan Hills', zipCode: '1126',
+  transmission: 'Automatic',
+};
+type UserType = 'student' | 'nonPro';
+type Profile = typeof initialDetails;
 type DemoAccount = { email: string; password: string; first: string; last: string; phone: string };
 const licenseValidity = 'December 2, 2026';
 const button = 'inline-flex min-h-13 items-center justify-center gap-3 rounded-xl px-6 text-sm font-semibold transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-blue-700 focus-visible:ring-offset-2';
@@ -243,6 +251,15 @@ const applicationTypes = [
   { title: 'Driver’s license', description: 'Apply for a new non-professional or professional license.', requirements: ['Valid student permit / existing license, as applicable', 'Practical Driving Course (PDC) certificate, as applicable', 'Medical certificate'], note: 'New non-professional applicants generally need a student permit held for at least one month. Professional applications have additional eligibility and experience requirements.' },
   { title: 'Conductor’s license', description: 'Prepare to work as a public transport conductor.', requirements: ['Proof of identity / birth certificate', 'Medical certificate', 'Required clearance documents, as applicable'], note: 'Applicants generally must be at least 18, medically fit, and pass the required conductor’s examination. Verify the current clearance requirements with your LTO branch.' },
 ].map(item => ({ ...item, title: text.title(item.title), requirements: item.requirements.map(text.title) }));
+const addressOptions: Record<string, Record<string, Record<string, string>>> = {
+  'Metro Manila': {
+    'Quezon City': { 'Batasan Hills': '1126', Commonwealth: '1121' },
+    Manila: { Ermita: '1000', 'Tondo I': '1012' },
+  },
+  Bulacan: { Malolos: { Atlag: '3000', Bulihan: '3000' }, Meycauayan: { 'Bahay Pare': '3020' } },
+  Cavite: { Bacoor: { 'Molino III': '4102', Poblacion: '4102' }, Dasmariñas: { Salitran: '4114' } },
+  Rizal: { Antipolo: { 'Dela Paz': '1870', 'San Roque': '1870' }, Cainta: { 'San Isidro': '1900' } },
+};
 function isUnder18(birthDate: string): boolean {
   const [year, month, day] = birthDate.split('-').map(Number);
   const today = new Date();
@@ -252,7 +269,7 @@ function isUnder18(birthDate: string): boolean {
   if (today.getMonth() < month - 1 || (today.getMonth() === month - 1 && today.getDate() < day)) age--;
   return age < 18;
 }
-function NewApplication() {
+function NewApplication({ userType }: { userType: UserType }) {
   const [selected, setSelected] = useState<number | null>(null);
   const [stage, setStage] = useState(0);
   const [name, setName] = useState('');
@@ -265,6 +282,7 @@ function NewApplication() {
   const [reference, setReference] = useState('');
   const titleRef = useRef<HTMLHeadingElement>(null);
   const type = selected === null ? null : applicationTypes[selected];
+  const availableApplications = userType === 'student' ? applicationTypes.slice(0, 1) : applicationTypes;
   const requiredDocuments = type ? [
     ...type.requirements,
     ...(selected === 0 && isUnder18(birth) ? ['Parent/Guardian Consent Form', 'Parent/Guardian Valid ID'] : []),
@@ -286,7 +304,7 @@ function NewApplication() {
   }
   return (
     <section>
-      {!type ? <><div className="mb-6 rounded-xl bg-blue-50 p-5 text-sm leading-7 text-blue-900">Choose the license or permit you need, then review its requirements before you begin.</div><div className="grid gap-4">{applicationTypes.map((item, i) => <article key={item.title} className="flex flex-col rounded-xl border border-slate-200 bg-white p-5"><span className="mb-5 flex h-12 w-12 items-center justify-center rounded-lg bg-blue-50 text-blue-700"><Icon name={i === 0 ? 'book' : 'card'}/></span><h2 className="text-xl font-semibold">{item.title}</h2><p className="mb-6 mt-3 text-sm leading-7 text-slate-600">{item.description}</p><button className={`${button} mt-auto bg-blue-700 text-white`} onClick={() => { setSelected(i); move(0); }}>Start Application <Icon name="arrow" className="h-4 w-4"/></button></article>)}</div></> :
+      {!type ? <><div className="mb-6 rounded-xl bg-blue-50 p-5 text-sm leading-7 text-blue-900">Choose the license or permit you need, then review its requirements before you begin.</div><div className="grid gap-4">{availableApplications.map((item, i) => <article key={item.title} className="flex flex-col rounded-xl border border-slate-200 bg-white p-5"><span className="mb-5 flex h-12 w-12 items-center justify-center rounded-lg bg-blue-50 text-blue-700"><Icon name={i === 0 ? 'book' : 'card'}/></span><h2 className="text-xl font-semibold">{item.title}</h2><p className="mb-6 mt-3 text-sm leading-7 text-slate-600">{item.description}</p><button className={`${button} mt-auto bg-blue-700 text-white`} onClick={() => { setSelected(i); move(0); }}>Start Application <Icon name="arrow" className="h-4 w-4"/></button></article>)}</div></> :
         <div className="rounded-xl border border-slate-200 bg-white p-5">
           <button onClick={() => { setSelected(null); setStage(0); setDocuments({}); setConsent(false); setReference(''); setError(''); }} className="mb-5 min-h-11 text-sm font-semibold text-blue-700 focus-visible:ring-2">← All application types</button>
           <h2 ref={titleRef} tabIndex={-1} className="text-2xl font-bold outline-none">{type.title}</h2>
@@ -321,10 +339,70 @@ function NewApplication() {
   );
 }
 
+function Licensing({ profile, onSave }: { profile: Profile; onSave: (profile: Profile) => void }) {
+  const [form, setForm] = useState(profile);
+  const [notice, setNotice] = useState('');
+  const municipalities = Object.keys(addressOptions[form.province] ?? {});
+  const barangays = addressOptions[form.province]?.[form.municipality] ?? {};
+  function updateAddress(province: string, municipality?: string, barangay?: string) {
+    const cities = Object.keys(addressOptions[province] ?? {});
+    const nextMunicipality = municipality ?? cities[0] ?? '';
+    const areas = addressOptions[province]?.[nextMunicipality] ?? {};
+    const nextBarangay = barangay ?? Object.keys(areas)[0] ?? '';
+    setForm({
+      ...form,
+      province,
+      municipality: nextMunicipality,
+      barangay: nextBarangay,
+      zipCode: areas[nextBarangay] ?? '',
+    });
+  }
+  return (
+    <section className="space-y-5">
+      <form onSubmit={e => {
+        e.preventDefault();
+        const address = [form.houseNumber, form.street, form.barangay, form.municipality, form.province, form.zipCode].filter(Boolean).join(', ');
+        const updated = { ...form, address };
+        onSave(updated);
+        setForm(updated);
+        setNotice('Your licensing and personal details were updated for this session.');
+      }} className="space-y-5">
+        <section className="rounded-xl border border-slate-200 bg-white p-5">
+          <div className="mb-5 flex items-center gap-3"><span className="flex h-11 w-11 items-center justify-center rounded-xl bg-blue-50 text-blue-700"><Icon name="card"/></span><div><h2 className="font-semibold">License Details</h2><p className="text-sm text-slate-600">Update the transmission type on your license.</p></div></div>
+          <label className="block text-sm font-medium">Transmission Type<select value={form.transmission} onChange={e => setForm({ ...form, transmission: e.target.value })} className={field}><option>Automatic</option><option>Manual</option></select></label>
+        </section>
+        <section className="rounded-xl border border-slate-200 bg-white p-5">
+          <h2 className="text-lg font-semibold">Personal Information</h2>
+          <div className="mt-4 grid gap-4">
+            <label className="block text-sm font-medium">First Name<input required value={form.first} onChange={e => setForm({ ...form, first: e.target.value })} className={field}/></label>
+            <label className="block text-sm font-medium">Middle Name<input value={form.middle} onChange={e => setForm({ ...form, middle: e.target.value })} className={field}/></label>
+            <label className="block text-sm font-medium">Last Name<input required value={form.last} onChange={e => setForm({ ...form, last: e.target.value })} className={field}/></label>
+            <label className="block text-sm font-medium">Gender<select value={form.gender} onChange={e => setForm({ ...form, gender: e.target.value })} className={field}><option>Female</option><option>Male</option><option>Prefer not to say</option></select></label>
+            <label className="block text-sm font-medium">Civil Status<select value={form.civilStatus} onChange={e => setForm({ ...form, civilStatus: e.target.value })} className={field}><option>Single</option><option>Married</option><option>Widowed</option><option>Separated</option></select></label>
+          </div>
+        </section>
+        <section className="rounded-xl border border-slate-200 bg-white p-5">
+          <h2 className="text-lg font-semibold">Residential Address</h2>
+          <div className="mt-4 grid gap-4">
+            <label className="block text-sm font-medium">House Number<input required value={form.houseNumber} onChange={e => setForm({ ...form, houseNumber: e.target.value })} className={field}/></label>
+            <label className="block text-sm font-medium">Street<input required value={form.street} onChange={e => setForm({ ...form, street: e.target.value })} className={field}/></label>
+            <label className="block text-sm font-medium">Province<select value={form.province} onChange={e => updateAddress(e.target.value)} className={field}>{Object.keys(addressOptions).map(province => <option key={province}>{province}</option>)}</select></label>
+            <label className="block text-sm font-medium">Municipality / City<select value={form.municipality} onChange={e => updateAddress(form.province, e.target.value)} className={field}>{municipalities.map(municipality => <option key={municipality}>{municipality}</option>)}</select></label>
+            <label className="block text-sm font-medium">Barangay<select value={form.barangay} onChange={e => updateAddress(form.province, form.municipality, e.target.value)} className={field}>{Object.keys(barangays).map(barangay => <option key={barangay}>{barangay}</option>)}</select></label>
+            <label className="block text-sm font-medium">ZIP Code<input readOnly value={barangays[form.barangay] ?? form.zipCode} className={`${field} bg-slate-100`}/></label>
+          </div>
+        </section>
+        {notice && <p role="status" className="rounded-lg bg-emerald-50 p-4 text-sm text-emerald-900">{notice}</p>}
+        <button type="submit" className={`${button} w-full bg-blue-700 text-white`}>Save Licensing Details <Icon name="check"/></button>
+      </form>
+    </section>
+  );
+}
+
 type Appointment = { id: string; service: string; branch: string; date: string; time: string; updated: string };
 const branches = ['LTO Quezon City Licensing Center', 'LTO East Avenue Licensing Center', 'LTO San Juan Licensing Center'];
 const localDate = () => new Date().toLocaleDateString('en-CA');
-function Appointments({ onSelect, onChange, lockedService }: { onSelect?: (appointment: Appointment) => void; onChange?: (records: Appointment[]) => void; lockedService?: string }) {
+function Appointments({ onSelect, onChange, lockedService, serviceOptions }: { onSelect?: (appointment: Appointment) => void; onChange?: (records: Appointment[]) => void; lockedService?: string; serviceOptions?: string[] }) {
   const [records, setRecords] = useState<Appointment[]>(() => {
     try {
       const saved = localStorage.getItem('ltms-demo-appointments');
@@ -337,7 +415,7 @@ function Appointments({ onSelect, onChange, lockedService }: { onSelect?: (appoi
   });
   const [editing, setEditing] = useState<string | null>(null);
   const [open, setOpen] = useState(false);
-  const [service, setService] = useState('Driver’s License Renewal');
+  const [service, setService] = useState(serviceOptions?.[0] ?? 'Driver’s License Renewal');
   const [branch, setBranch] = useState(branches[0]);
   const [date, setDate] = useState('');
   const [time, setTime] = useState('9:00 AM');
@@ -345,13 +423,17 @@ function Appointments({ onSelect, onChange, lockedService }: { onSelect?: (appoi
   const [lastDeleted, setLastDeleted] = useState<Appointment | null>(null);
   const [message, setMessage] = useState('');
   const formRef = useRef<HTMLInputElement>(null);
-  const visibleRecords = lockedService ? records.filter(record => record.service === lockedService) : records;
+  const visibleRecords = lockedService
+    ? records.filter(record => record.service === lockedService)
+    : serviceOptions
+      ? records.filter(record => serviceOptions.includes(record.service))
+      : records;
   function persist(next: Appointment[], message: string) {
     try { localStorage.setItem('ltms-demo-appointments', JSON.stringify(next)); setRecords(next); onChange?.(next); setMessage(message); return true; }
     catch { setMessage('Could not save changes. Enable browser storage and try again.'); return false; }
   }
   function start(record?: Appointment) {
-    setEditing(record?.id ?? null); setService(lockedService ?? record?.service ?? 'Driver’s License Renewal');
+    setEditing(record?.id ?? null); setService(lockedService ?? record?.service ?? serviceOptions?.[0] ?? 'Driver’s License Renewal');
     setBranch(record?.branch ?? branches[0]); setDate(record?.date ?? ''); setTime(record?.time ?? '9:00 AM');
     setOpen(true); setMessage(''); setDeleting(null);
     setTimeout(() => formRef.current?.focus(), 0);
@@ -371,7 +453,7 @@ function Appointments({ onSelect, onChange, lockedService }: { onSelect?: (appoi
       }} className="space-y-4 rounded-xl border border-slate-200 bg-white p-5">
         <h3 className="text-base font-semibold">{editing ? 'Edit Appointment' : 'Create Appointment'}</h3>
         <label className="block text-sm font-medium">Appointment Date<input ref={formRef} type="date" required min={localDate()} value={date} onChange={e => setDate(e.target.value)} className={field}/></label>
-        <label className="block text-sm font-medium">Service{lockedService ? <><input value={lockedService} readOnly aria-describedby="locked-service-help" className={`${field} bg-slate-100 font-semibold`}/><span id="locked-service-help" className="mt-2 flex items-center gap-2 text-sm leading-6 text-slate-700"><Icon name="shield" className="h-4 w-4"/>Set by your selected renewal service.</span></> : <select value={service} onChange={e => setService(e.target.value)} className={field}>{['Driver’s License Renewal', ...applicationTypes.map(t => t.title)].map(s => <option key={s}>{s}</option>)}</select>}</label>
+        <label className="block text-sm font-medium">Service{lockedService ? <><input value={lockedService} readOnly aria-describedby="locked-service-help" className={`${field} bg-slate-100 font-semibold`}/><span id="locked-service-help" className="mt-2 flex items-center gap-2 text-sm leading-6 text-slate-700"><Icon name="shield" className="h-4 w-4"/>Set by your selected renewal service.</span></> : <select value={service} onChange={e => setService(e.target.value)} className={field}>{(serviceOptions ?? ['Driver’s License Renewal', ...applicationTypes.map(t => t.title)]).map(s => <option key={s}>{s}</option>)}</select>}</label>
         <label className="block text-sm font-medium">LTO Branch<select value={branch} onChange={e => setBranch(e.target.value)} className={field}>{branches.map(b => <option key={b}>{b}</option>)}</select></label>
         <label className="block text-sm font-medium">Preferred Time<select value={time} onChange={e => setTime(e.target.value)} className={field}>{['9:00 AM', '10:00 AM', '1:00 PM', '2:00 PM'].map(t => <option key={t}>{t}</option>)}</select></label>
         <div className="flex flex-wrap gap-2"><button type="submit" className={`${button} bg-blue-700 px-4 text-white`}>{editing ? 'Save Changes' : 'Save Appointment'}</button><button type="button" className={`${button} border border-slate-300 px-4`} onClick={() => { setOpen(false); setEditing(null); }}>Cancel</button></div>
@@ -388,6 +470,7 @@ function Portal() {
   const [loggedIn, setLoggedIn] = useState(false);
   const [authView, setAuthView] = useState<'welcome' | 'login' | 'register'>('welcome');
   const [account, setAccount] = useState<DemoAccount | null>(null);
+  const [userType, setUserType] = useState<UserType>('nonPro');
   const [step, setStep] = useState(0);
   const [view, setView] = useState('Overview');
   const [mobileNav, setMobileNav] = useState(false);
@@ -452,18 +535,33 @@ function Portal() {
     } else navigate(step + 1);
   }
   const navItems: { label: string; icon: IconName }[] = [
-    { label: 'Overview', icon: 'grid' }, { label: 'License renewal', icon: 'card' },
-    { label: 'New application', icon: 'card' }, { label: 'Appointments', icon: 'calendar' },
-    { label: 'CDE learning', icon: 'book' }, { label: 'My transactions', icon: 'folder' },
+    { label: 'Overview', icon: 'grid' },
+    ...(userType === 'student'
+      ? [{ label: 'New application', icon: 'card' as IconName }]
+      : [{ label: 'License renewal', icon: 'card' as IconName }, { label: 'Licensing', icon: 'card' as IconName }, { label: 'CDE learning', icon: 'book' as IconName }]),
+    { label: 'Appointments', icon: 'calendar' }, { label: 'My transactions', icon: 'folder' },
   ];
+  const bottomNavItems = userType === 'student'
+    ? [{ label: 'Overview', view: 'Overview', icon: 'grid' as IconName }, { label: 'Apply', view: 'New application', icon: 'folder' as IconName }, { label: 'Schedule', view: 'Appointments', icon: 'calendar' as IconName }]
+    : [{ label: 'Overview', view: 'Overview', icon: 'grid' as IconName }, { label: 'Renew', view: 'License renewal', icon: 'card' as IconName }, { label: 'Licensing', view: 'Licensing', icon: 'card' as IconName }, { label: 'CDE', view: 'CDE learning', icon: 'book' as IconName }, { label: 'Schedule', view: 'Appointments', icon: 'calendar' as IconName }];
+  const appointmentServices = userType === 'student' ? [applicationTypes[0].title] : ['Driver’s License Renewal'];
   if (!loggedIn) {
-    if (authView === 'register') return <Register onBack={() => setAuthView('welcome')} onLogin={() => setAuthView('login')} onRegister={newAccount => { setAccount(newAccount); setDetails({ ...details, first: newAccount.first, last: newAccount.last, email: newAccount.email, phone: newAccount.phone }); setLoggedIn(true); setView('Overview'); }}/>;
+    if (authView === 'register') return <Register onBack={() => setAuthView('welcome')} onLogin={() => setAuthView('login')} onRegister={newAccount => { setAccount(newAccount); setUserType('nonPro'); setDetails({ ...initialDetails, first: newAccount.first, last: newAccount.last, email: newAccount.email, phone: newAccount.phone }); setLoggedIn(true); setView('Overview'); }}/>;
     if (authView === 'login') return <Login onBack={() => setAuthView('welcome')} onRegister={() => setAuthView('register')} onLogin={(username, password) => {
       if (account && username.toLowerCase() === account.email.toLowerCase() && password === account.password) {
-        setDetails({ ...details, first: account.first, last: account.last, email: account.email, phone: account.phone });
+        setUserType('nonPro');
+        setDetails({ ...initialDetails, first: account.first, last: account.last, email: account.email, phone: account.phone });
         setLoggedIn(true); setView('Overview'); return true;
       }
-      if (username === 'admin' && password === 'admin123') { setLoggedIn(true); setView('Overview'); return true; }
+      if (username.toLowerCase() === 'student' && password === 'student123') {
+        setUserType('student');
+        setDetails({ ...initialDetails, first: 'Student', middle: '', last: 'Applicant', email: 'student', phone: '', license: '', address: '' });
+        setLoggedIn(true); setView('Overview'); return true;
+      }
+      if (username === 'admin' && password === 'admin123') {
+        setUserType('nonPro'); setDetails(initialDetails);
+        setLoggedIn(true); setView('Overview'); return true;
+      }
       return false;
     }}/>;
     return <Welcome onLogin={() => setAuthView('login')} onRegister={() => setAuthView('register')}/>;
@@ -489,25 +587,31 @@ function Portal() {
               </div>
               <h2 className="mb-3 text-base font-bold">Available Services</h2>
               <div className="space-y-3">
-                {[
-                  { view: 'License renewal', title: 'License Renewal', description: 'Review requirements and continue your renewal.', icon: 'card' as IconName },
-                  { view: 'Appointments', title: 'Appointments', description: 'Book, review, or update your LTO visit.', icon: 'calendar' as IconName },
-                  { view: 'New application', title: 'Applications', description: 'Start a student permit, driver’s, or conductor’s license application.', icon: 'folder' as IconName },
-                  { view: 'CDE learning', title: 'CDE Exam', description: 'Prepare for your Comprehensive Driver’s Education exam.', icon: 'book' as IconName },
-                  { view: 'My transactions', title: 'My Transactions', description: 'View your saved renewal and application activity.', icon: 'folder' as IconName },
-                ].map(item => <button key={item.view} onClick={() => setView(item.view)} className="flex min-h-24 w-full items-center gap-4 rounded-xl border border-slate-200 bg-white p-4 text-left transition-colors hover:border-blue-300 hover:bg-blue-50 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-blue-700">
+                {(userType === 'student'
+                  ? [
+                    { view: 'New application', title: 'Student Permit Application', description: 'Review requirements and apply for your student permit.', icon: 'folder' as IconName },
+                    { view: 'Appointments', title: 'Appointments', description: 'Book, review, or update your LTO visit.', icon: 'calendar' as IconName },
+                    { view: 'My transactions', title: 'My Applications', description: 'Keep track of your permit application activity.', icon: 'folder' as IconName },
+                  ]
+                  : [
+                    { view: 'License renewal', title: 'License Renewal', description: 'Review requirements and continue your renewal.', icon: 'card' as IconName },
+                    { view: 'Appointments', title: 'Appointments', description: 'Book, review, or update your LTO visit.', icon: 'calendar' as IconName },
+                    { view: 'Licensing', title: 'Licensing', description: 'Update your transmission type and personal information.', icon: 'card' as IconName },
+                    { view: 'CDE learning', title: 'CDE Exam', description: 'Prepare for your Comprehensive Driver’s Education exam.', icon: 'book' as IconName },
+                    { view: 'My transactions', title: 'My Transactions', description: 'View your saved renewal and application activity.', icon: 'folder' as IconName },
+                  ]).map(item => <button key={item.view} onClick={() => setView(item.view)} className="flex min-h-24 w-full items-center gap-4 rounded-xl border border-slate-200 bg-white p-4 text-left transition-colors hover:border-blue-300 hover:bg-blue-50 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-blue-700">
                   <span className="flex h-12 w-12 shrink-0 items-center justify-center rounded-xl bg-blue-50 text-blue-700"><Icon name={item.icon}/></span>
                   <span className="min-w-0 flex-1"><span className="block text-sm font-semibold text-[#172741]">{item.title}</span><span className="mt-1 block text-xs leading-5 text-slate-600">{item.description}</span></span>
                   <Icon name="chevron" className="h-5 w-5 text-slate-500"/>
                 </button>)}
               </div>
             </section>
-          ) : view === 'Appointments' ? <Appointments onChange={syncAppointments}/> : view === 'CDE learning' ? <CdeExam learner={`${details.first} ${details.last}`}/> : view === 'New application' ? <NewApplication/> : view !== 'License renewal' ? (
+          ) : view === 'Appointments' ? <Appointments onChange={syncAppointments} serviceOptions={appointmentServices}/> : view === 'Licensing' && userType === 'nonPro' ? <Licensing profile={details} onSave={setDetails}/> : view === 'CDE learning' && userType === 'nonPro' ? <CdeExam learner={`${details.first} ${details.last}`}/> : view === 'New application' && userType === 'student' ? <NewApplication userType={userType}/> : view !== 'License renewal' ? (
             <section className="rounded-2xl border border-slate-200 bg-white p-5">
-              <Icon name={view === 'CDE learning' ? 'book' : view === 'My transactions' ? 'folder' : 'help'} className="mb-5 h-10 w-10 text-blue-700"/>
-              <h2 className="text-2xl font-semibold">{view === 'CDE learning' ? 'Prepare for your license renewal' : view === 'My transactions' ? 'Your renewal workspace' : 'How can we help?'}</h2>
-              <p className="mt-3 max-w-2xl text-sm leading-7 text-slate-600">{view === 'CDE learning' ? 'Review road safety, complete the questions, and check your results.' : view === 'My transactions' ? 'Continue your saved renewal draft or manage your appointment from Schedule.' : view === 'Help center' ? 'Prepare your existing license, CDE certificate, and Medical Certificate. Review your personal details, choose an appointment, then review your application.' : 'Your driver’s license renewal is all in one place. Follow the guided steps and save your progress as you go.'}</p>
-              <div className="mt-7 flex flex-wrap gap-3"><button onClick={() => setView('License renewal')} className={`${button} bg-blue-700 text-white hover:bg-blue-800`}>Go to license renewal <Icon name="arrow"/></button><button onClick={restore} className={`${button} border border-slate-300 hover:bg-slate-50`}>Restore local draft</button></div>
+              <Icon name={view === 'My transactions' ? 'folder' : 'help'} className="mb-5 h-10 w-10 text-blue-700"/>
+              <h2 className="text-2xl font-semibold">{view === 'My transactions' ? userType === 'student' ? 'Your application workspace' : 'Your renewal workspace' : 'How can we help?'}</h2>
+              <p className="mt-3 max-w-2xl text-sm leading-7 text-slate-600">{view === 'My transactions' ? userType === 'student' ? 'Track your student permit application and any related appointments.' : 'Continue your saved renewal draft or manage your appointment from Schedule.' : 'Prepare the required documents, review your personal details, and use your dashboard to continue with available LTMS services.'}</p>
+              <div className="mt-7 flex flex-wrap gap-3"><button onClick={() => setView(userType === 'student' ? 'New application' : 'License renewal')} className={`${button} bg-blue-700 text-white hover:bg-blue-800`}>{userType === 'student' ? 'Go to application' : 'Go to license renewal'} <Icon name="arrow"/></button>{userType === 'nonPro' && <button onClick={restore} className={`${button} border border-slate-300 hover:bg-slate-50`}>Restore local draft</button>}</div>
             </section>
           ) : finished ? (
             <section className="rounded-2xl border border-slate-200 bg-white px-6 py-14 text-center">
@@ -544,8 +648,8 @@ function Portal() {
           </>}
           <footer className="mt-9 flex flex-wrap items-center justify-between gap-3 border-t border-slate-200 pt-5 text-xs leading-5 text-slate-600"><p>© {new Date().getFullYear()} LTMS Portal</p><p>Designed for a better journey.</p></footer>
         </main>
-        <nav aria-label="Mobile Navigation" className="fixed bottom-0 left-1/2 z-20 grid w-full max-w-[480px] -translate-x-1/2 grid-cols-5 border-t border-slate-200 bg-white px-2 pb-[max(12px,env(safe-area-inset-bottom))] pt-2 shadow-lg">
-          {([{ label: 'Overview', view: 'Overview', icon: 'grid' }, { label: 'Renew', view: 'License renewal', icon: 'card' }, { label: 'Apply', view: 'New application', icon: 'folder' }, { label: 'CDE', view: 'CDE learning', icon: 'book' }, { label: 'Schedule', view: 'Appointments', icon: 'calendar' }] as const).map(item => <button key={item.view} onClick={() => { setView(item.view); setMobileNav(false); window.scrollTo({ top: 0, behavior: 'instant' }); }} aria-label={item.view} aria-current={view === item.view ? 'page' : undefined} className={`flex min-h-14 flex-col items-center justify-center gap-1.5 rounded-xl border-t-2 text-xs font-semibold focus-visible:ring-2 focus-visible:ring-blue-700 ${view === item.view ? 'border-blue-800 bg-blue-50 text-blue-900' : 'border-transparent text-slate-700'}`}><Icon name={item.icon}/>{item.label}</button>)}
+        <nav aria-label="Mobile Navigation" className={`fixed bottom-0 left-1/2 z-20 grid w-full max-w-[480px] -translate-x-1/2 ${userType === 'student' ? 'grid-cols-3' : 'grid-cols-5'} border-t border-slate-200 bg-white px-2 pb-[max(12px,env(safe-area-inset-bottom))] pt-2 shadow-lg`}>
+          {bottomNavItems.map(item => <button key={item.view} onClick={() => { setView(item.view); setMobileNav(false); window.scrollTo({ top: 0, behavior: 'instant' }); }} aria-label={item.view} aria-current={view === item.view ? 'page' : undefined} className={`flex min-h-14 flex-col items-center justify-center gap-1.5 rounded-xl border-t-2 text-[10px] font-semibold focus-visible:ring-2 focus-visible:ring-blue-700 ${view === item.view ? 'border-blue-800 bg-blue-50 text-blue-900' : 'border-transparent text-slate-700'}`}><Icon name={item.icon} className="h-4 w-4"/>{item.label}</button>)}
         </nav>
       </div>
     </div>
